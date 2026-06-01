@@ -1,0 +1,1799 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#174d74">
+  <title>AFL Rotation Magnet Board</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17202a;
+      --muted: #64707e;
+      --line: #d3dae2;
+      --panel: #ffffff;
+      --surface: #eef1f4;
+      --board: #f8f8f3;
+      --blue: #174d74;
+      --sky: #1781aa;
+      --red: #b73a3a;
+      --green: #55a23e;
+      --amber: #b45309;
+      --gold: #f4b942;
+      --teal: #0f766e;
+      --danger: #991b1b;
+      --shadow: 0 14px 34px rgba(23, 32, 42, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      min-height: 36px;
+      border: 1px solid #c7d0da;
+      border-radius: 6px;
+      padding: 0 11px;
+      color: var(--ink);
+      background: #ffffff;
+      cursor: pointer;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      border-color: #a8b3bf;
+      background: #f4f6f8;
+    }
+
+    button.primary {
+      border-color: var(--blue);
+      color: #ffffff;
+      background: var(--blue);
+    }
+
+    button.danger {
+      color: var(--danger);
+    }
+
+    button[aria-current="true"] {
+      border-color: var(--blue);
+      box-shadow: inset 0 0 0 2px rgba(23, 77, 116, 0.22);
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      min-height: 36px;
+      border: 1px solid #cbd3dc;
+      border-radius: 6px;
+      padding: 7px 9px;
+      color: var(--ink);
+      background: #ffffff;
+    }
+
+    textarea {
+      min-height: 72px;
+      resize: vertical;
+      line-height: 1.35;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus,
+    button:focus {
+      outline: 3px solid rgba(23, 77, 116, 0.18);
+      border-color: var(--blue);
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      background: #ffffff;
+    }
+
+    .brand {
+      min-width: 0;
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.1;
+      font-weight: 900;
+    }
+
+    .brand span {
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .workspace {
+      min-width: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 392px;
+      gap: 14px;
+      padding: 14px;
+    }
+
+    .board-panel {
+      min-width: 0;
+      border: 1px solid #cbd3dc;
+      border-radius: 8px;
+      background: var(--panel);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .board-scroller {
+      width: 100%;
+      height: calc(100vh - 94px);
+      min-height: 620px;
+      display: grid;
+      place-items: center;
+      padding: 14px;
+      overflow: auto;
+      background: #dfe4e8;
+    }
+
+    #board {
+      width: min(100%, 1280px);
+      min-width: 900px;
+      height: auto;
+      aspect-ratio: 1280 / 820;
+      display: block;
+      background: var(--board);
+      user-select: none;
+      touch-action: none;
+    }
+
+    .side {
+      min-width: 0;
+      display: grid;
+      align-content: start;
+      gap: 12px;
+    }
+
+    .panel {
+      min-width: 0;
+      border: 1px solid #cbd3dc;
+      border-radius: 8px;
+      padding: 12px;
+      background: var(--panel);
+      box-shadow: 0 10px 24px rgba(23, 32, 42, 0.08);
+    }
+
+    .panel h2 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      line-height: 1.2;
+      font-weight: 900;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .two {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .three {
+      grid-template-columns: 0.7fr 1fr 1fr;
+    }
+
+    .panel-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .rotation-nav {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .active-title {
+      min-width: 0;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .active-title span {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .bench-grid {
+      display: grid;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .bench-item {
+      min-width: 0;
+      display: grid;
+      grid-template-columns: minmax(92px, 0.78fr) minmax(0, 1fr);
+      gap: 8px;
+      align-items: center;
+      padding: 8px;
+      border: 1px solid #e1e6eb;
+      border-radius: 6px;
+      background: #fbfcfd;
+    }
+
+    .bench-role {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .bench-player {
+      min-width: 0;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 850;
+      overflow-wrap: anywhere;
+    }
+
+    .bench-player.missing {
+      color: var(--danger);
+    }
+
+    .rotation-list {
+      max-height: 360px;
+      display: grid;
+      gap: 8px;
+      overflow: auto;
+      padding-right: 2px;
+    }
+
+    .rotation-button {
+      min-height: 0;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 58px minmax(0, 1fr);
+      gap: 8px;
+      align-items: stretch;
+      padding: 0;
+      overflow: hidden;
+      text-align: left;
+      white-space: normal;
+      background: #ffffff;
+    }
+
+    .rotation-button.invalid {
+      border-color: #f59e0b;
+      background: #fffbeb;
+    }
+
+    .rotation-time {
+      display: grid;
+      place-items: center;
+      min-height: 62px;
+      color: var(--ink);
+      background: #dff2f8;
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .rotation-summary {
+      min-width: 0;
+      display: grid;
+      align-content: center;
+      gap: 3px;
+      padding: 8px 8px 8px 0;
+    }
+
+    .rotation-name {
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .rotation-players {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+
+    .status {
+      min-height: 18px;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .hidden-file {
+      display: none;
+    }
+
+    @media (max-width: 1120px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .side {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .board-scroller {
+        height: auto;
+        min-height: 0;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .actions {
+        justify-content: flex-start;
+      }
+
+      .side,
+      .two,
+      .three {
+        grid-template-columns: 1fr;
+      }
+
+      .brand {
+        display: grid;
+        gap: 3px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>AFL Rotation Magnet Board</h1>
+        <span id="savedState">Saved locally</span>
+      </div>
+      <div class="actions">
+        <button id="addMagnet" type="button">Add Magnet</button>
+        <button id="saveBaseline" type="button">Save Baseline</button>
+        <button id="saveTeam" type="button">Save Team</button>
+        <button id="importTeam" type="button">Import Team</button>
+        <button id="resetBoard" type="button">Reset</button>
+        <button id="exportBoardPng" type="button">Board Image</button>
+        <button id="exportRotationsPng" class="primary" type="button">Rotations Image</button>
+        <button id="openHelp" type="button">Help</button>
+        <input id="teamFile" class="hidden-file" type="file" accept="application/json,.json">
+      </div>
+    </header>
+
+    <section class="workspace">
+      <section class="board-panel" aria-label="AFL magnet board">
+        <div class="board-scroller">
+          <svg id="board" viewBox="0 0 1280 820" role="img" aria-label="Interactive AFL rotation magnet board">
+            <defs>
+              <filter id="magnetShadow" x="-20%" y="-35%" width="150%" height="180%">
+                <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#19232e" flood-opacity="0.24"></feDropShadow>
+              </filter>
+              <linearGradient id="whiteboard" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stop-color="#faf9f4"></stop>
+                <stop offset="100%" stop-color="#eeeeea"></stop>
+              </linearGradient>
+              <style>
+                .frame { fill: #d8dde1; stroke: #a4acb4; stroke-width: 2; }
+                .board-bg { fill: url(#whiteboard); }
+                .field-line { fill: none; stroke: #20272f; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+                .field-dash { fill: none; stroke: #9ba2a9; stroke-width: 3; stroke-dasharray: 12 12; }
+                .field-label { fill: #4a515a; font: 700 15px Inter, Arial, sans-serif; letter-spacing: 0; }
+                .section-label { fill: #6a7078; font: 800 16px Inter, Arial, sans-serif; letter-spacing: 0; }
+                .board-title { fill: #182433; font: 900 27px Inter, Arial, sans-serif; letter-spacing: 0; }
+                .detail-box { fill: #ffffff; stroke: #c8d0d8; stroke-width: 1.2; }
+                .detail-label { fill: #6a7078; font: 800 10px Inter, Arial, sans-serif; letter-spacing: 0; }
+                .detail-value { fill: #182433; font: 800 13px Inter, Arial, sans-serif; letter-spacing: 0; }
+                .team-logo { pointer-events: none; }
+                .magnet-card { fill: #fffefa; stroke: #aeb6bd; stroke-width: 1.2; }
+                .magnet-selected .magnet-card { stroke: #174d74; stroke-width: 3; }
+                .magnet-rotation .magnet-card { stroke: #f4b942; stroke-width: 4; }
+                .magnet-name { fill: #101820; font-family: "Comic Sans MS", "Bradley Hand", "Segoe Print", cursive; font-weight: 700; letter-spacing: 0; }
+                .magnet-role { font: 800 8.8px Inter, Arial, sans-serif; letter-spacing: 0; }
+                .magnet-number { fill: #111a22; font: 900 10px Inter, Arial, sans-serif; letter-spacing: 0; }
+                .rotation-tag { fill: #111827; font: 900 7.5px Inter, Arial, sans-serif; letter-spacing: 0; }
+                .faint-rule { stroke: #d2d5d8; stroke-width: 1; }
+              </style>
+            </defs>
+
+            <rect class="frame" x="8" y="8" width="1264" height="804" rx="14"></rect>
+            <rect class="board-bg" x="25" y="25" width="1230" height="770" rx="8"></rect>
+            <g opacity="0.45">
+              <line class="faint-rule" x1="55" y1="95" x2="1225" y2="95"></line>
+              <line class="faint-rule" x1="55" y1="724" x2="1225" y2="724"></line>
+              <line class="faint-rule" x1="55" y1="95" x2="55" y2="724"></line>
+              <line class="faint-rule" x1="1225" y1="95" x2="1225" y2="724"></line>
+            </g>
+
+            <g id="matchHeader">
+              <image class="team-logo" href="data:image/jpeg;base64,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VxMmHEHyrsCPId0hDewoA8J8e/HHxN/wuPQL22v7i20SHTrvULDRLbfG+o4ykMl2OvlucvyAqRjJOSDXp/gz9oybR/hJYeOvisUm1fWGu7uz0/S4grNYwscSASOqrGirkySOM9BliBXuesfCL4f65qupa9faUn9p6rpv9k3F2jMsoswCojjOcRjB6qAT3ry29/ZF+C+oWH9n3dlfyxDTV0pfM1CeTbAp3AhXdlLg8gkHntRdAXtY/ag+HGjWuiyzw6lPdazHYytZwQxtNYrqJC24ui0qxo7k8Irs+AW27eazZv2r/h3aeKNU8O31pqkMWnPYRx3n2Uul01/J5SNGi5cRK2MyMApBGM5GfILb4FXU/wAZ0vrvwvfWmk6Tr9zrsuoPdfabS8hht0jsvJi8wlZi2SyCMFfLXsRXV/A34Ff2pNqvxT+Iz60+seINVlvBpuqOVEMFs7pZCWN0Vy0SHcgY7UOCqggGnoB391+0r4U0628QaxcobzT9O1KTS9NSxDNdahPaxh7nYswiTbCchnDbAB94kgHv9A+MHhfxL42/4QDS4b6TVYNNi1O9zBiGxScI0UU8m7AlkV8qqhhgHng15lB+yN8LrUaMbe51gS6De3N/ZPJeCcRzXjiSX93MjxYL/MMJkHkHODXovg34M+H/AAf4xv8Ax6dS1XWdbvrY2RutUuEmaK18zzBCmyOPKhsY37iAAAQOKWgHr1FFFIAooooAKKKKACiiigAooooA/9L9/KKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/2Q==" x="72" y="29" width="88" height="62.51" preserveAspectRatio="xMidYMid meet"></image>
+              <text class="board-title" id="teamNameDisplay" x="510" y="68" text-anchor="middle">Sherwood Magpies U15 Boys Division 1</text>
+              <g transform="translate(805 30)">
+                <rect class="detail-box" x="0" y="0" width="415" height="54" rx="6"></rect>
+                <text class="detail-label" x="16" y="18">ROUND</text>
+                <text class="detail-value" id="roundDisplay" x="16" y="40">-</text>
+                <text class="detail-label" x="100" y="18">OPPOSITION</text>
+                <text class="detail-value" id="oppositionDisplay" x="100" y="40">-</text>
+                <text class="detail-label" x="305" y="18">DATE</text>
+                <text class="detail-value" id="dateDisplay" x="305" y="40">-</text>
+              </g>
+            </g>
+
+            <g id="field">
+              <ellipse class="field-line" cx="510" cy="410" rx="455" ry="318"></ellipse>
+              <rect class="field-line" x="73" y="368" width="48" height="84"></rect>
+              <rect class="field-line" x="899" y="368" width="48" height="84"></rect>
+              <path class="field-line" d="M209 142 C348 242 348 578 209 678"></path>
+              <path class="field-line" d="M811 142 C672 242 672 578 811 678"></path>
+              <line class="field-dash" x1="335" y1="109" x2="335" y2="711"></line>
+              <line class="field-dash" x1="685" y1="109" x2="685" y2="711"></line>
+              <rect class="field-line" x="392" y="294" width="236" height="232"></rect>
+              <circle class="field-line" cx="510" cy="410" r="36"></circle>
+              <text class="field-label" x="184" y="143">50</text>
+              <text class="field-label" x="807" y="143">50</text>
+              <text class="field-label" x="184" y="690">50</text>
+              <text class="field-label" x="807" y="690">50</text>
+              <text class="section-label" x="205" y="752" text-anchor="middle">BACKS</text>
+              <text class="section-label" x="510" y="752" text-anchor="middle">MIDFIELD</text>
+              <text class="section-label" x="815" y="752" text-anchor="middle">FORWARDS</text>
+            </g>
+
+            <g id="interchange">
+              <text class="section-label" x="1014" y="113">INTERCHANGE</text>
+              <text class="section-label" x="1014" y="485">EMERGENCIES</text>
+            </g>
+
+            <g id="magnets"></g>
+          </svg>
+        </div>
+      </section>
+
+      <aside class="side">
+        <section class="panel">
+          <h2>Match Details</h2>
+          <div class="form-grid">
+            <label>Team Name
+              <input id="teamName" autocomplete="off">
+            </label>
+            <div class="form-grid three">
+              <label>Round
+                <input id="roundNumber" autocomplete="off">
+              </label>
+              <label>Opposition
+                <input id="opposition" autocomplete="off">
+              </label>
+              <label>Date
+                <input id="matchDate" autocomplete="off" placeholder="31/5 @ 1pm">
+              </label>
+            </div>
+            <label>Format
+              <input id="matchFormat" autocomplete="off">
+            </label>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Selected Magnet</h2>
+          <div class="form-grid">
+            <label>Name
+              <input id="playerName" autocomplete="off">
+            </label>
+            <div class="form-grid two">
+              <label>No.
+                <input id="playerNumber" autocomplete="off">
+              </label>
+              <label>Group
+                <select id="playerGroup">
+                  <option value="back">Back</option>
+                  <option value="mid">Midfield</option>
+                  <option value="forward">Forward</option>
+                  <option value="bench">Interchange</option>
+                  <option value="emergency">Emergency</option>
+                </select>
+              </label>
+            </div>
+            <label>Board Position
+              <input id="playerRole" autocomplete="off">
+            </label>
+            <label>Rotation Role
+              <select id="rotationRole"></select>
+            </label>
+          </div>
+          <div class="panel-actions">
+            <button id="duplicateMagnet" type="button">Duplicate</button>
+            <button id="deleteMagnet" class="danger" type="button">Delete</button>
+          </div>
+          <div class="status" id="magnetStatus"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Active Rotation</h2>
+          <div class="rotation-nav">
+            <button id="prevRotation" type="button">Prev</button>
+            <div class="active-title" id="activeRotationTitle">Quarter 1 0:00<span>Bench</span></div>
+            <button id="nextRotation" type="button">Next</button>
+          </div>
+          <div class="bench-grid" id="activeBench"></div>
+          <div class="form-grid">
+            <div class="form-grid two">
+              <label>Quarter
+                <input id="activeQuarterTitle" autocomplete="off">
+              </label>
+              <label>Note
+                <input id="activeQuarterNote" autocomplete="off">
+              </label>
+            </div>
+            <label>Time
+              <input id="activeTime" autocomplete="off">
+            </label>
+            <label>Bench Roles
+              <textarea id="activeBenchRoles"></textarea>
+            </label>
+            <label>Position Moves
+              <textarea id="activeMoves"></textarea>
+            </label>
+          </div>
+          <div class="status" id="rotationStatus"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Rotation Plan</h2>
+          <div class="rotation-list" id="rotationList"></div>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "afl-rotation-magnet-board-v1";
+    const BASELINE_KEY = "afl-rotation-magnet-board-baseline-v1";
+    const defaultTeamName = "Sherwood Magpies U15 Boys Division 1";
+
+    const colors = {
+      back: "#b73a3a",
+      mid: "#1781aa",
+      forward: "#55a23e",
+      bench: "#6a7078",
+      emergency: "#b45309"
+    };
+
+    const defaultDetails = {
+      teamName: defaultTeamName,
+      round: "",
+      opposition: "",
+      date: "",
+      format: "4 x 15 minute quarters"
+    };
+
+    const rotationRoles = [
+      ["BP A", "Judd Marschall", "Starting back pocket / back rotation"],
+      ["Full Back", "Nathan Stoddard", "Starting full back"],
+      ["BP B", "Oliver Heslop", "Starting back pocket / back rotation"],
+      ["BF A", "Will Urquhart", "Starting back flank"],
+      ["Centre Half Back", "Elijah Robertson", "Starting centre half back"],
+      ["BF B", "Nick Muir", "Starting back flank"],
+      ["Wing A", "Myles Davey", "Starting wing"],
+      ["Wing B", "Will Ivinson", "Starting wing"],
+      ["Ruck Primary", "Bennet Jeffs", "Main ruck"],
+      ["Ruck/Rover", "Baxter Birrell", "Starting centre square mid"],
+      ["Rover", "Charlie Stiff", "Starting centre square mid"],
+      ["Centre Mid", "Masato Pearson", "Starting centre square mid"],
+      ["HF A", "Tom Day", "High forward / forward flank"],
+      ["FP A", "Reuben White", "Forward pocket"],
+      ["CHF/FF", "Jett Thompson", "CHF or Full Forward only"],
+      ["FF Only", "Ben Veprek", "Full Forward only"],
+      ["FP/Second Ruck", "Brian Ibanda", "Forward pocket / second ruck"],
+      ["HF B", "Tom Morris", "High forward / forward flank"],
+      ["Wing Rotator", "Carter Andrews", "Interchange wing"],
+      ["Forward Rotator", "Xavier McCaig", "Forward-only rotator this week"],
+      ["Mid/Fwd Rotator", "Cooper Matthews", "Interchange midfield / forward"],
+      ["Back Rotator", "Cooper O'Grady", "Backline-only rotation"]
+    ];
+
+    const defaultQuarters = [
+      {
+        title: "Quarter 1",
+        note: "Start + first rotations",
+        rows: [
+          ["0:00", "Wing Rotator, Forward Rotator, Mid/Fwd Rotator, Back Rotator", "Start as shown in the team sheet. Keep all 18 starters in their listed positions."],
+          ["5:00", "BP A, Wing A, Centre Mid, FP A", "Back Rotator to BP. Wing Rotator to Wing. Mid/Fwd Rotator to Centre. Forward Rotator to FP."],
+          ["10:00", "BP B, Wing B, Ruck/Rover, HF B", "BP A to BP. Wing A to Wing. Centre Mid to midfield. FP A returns forward."]
+        ]
+      },
+      {
+        title: "Quarter 2",
+        note: "End first half",
+        rows: [
+          ["0:00", "BF B, Wing Rotator, Rover, HF A", "BP B to BP. Wing B to Wing. Ruck/Rover to midfield. HF B to HF."],
+          ["5:00", "Full Back, Wing A, Centre Mid, FP/Second Ruck", "BF B to BF, Back Rotator shifts to FB. Wing Rotator to Wing. Rover to midfield. HF A to HF."],
+          ["10:00", "Centre Half Back, Wing B, Forward Rotator, Mid/Fwd Rotator", "Full Back to FB, Back Rotator shifts to CHB. Wing A to Wing. Centre Mid to Centre. FP/Second Ruck to FP."]
+        ]
+      },
+      {
+        title: "Quarter 3",
+        note: "Ruck planned rest",
+        rows: [
+          ["0:00", "Back Rotator, Wing A, FP A, HF B", "Centre Half Back to CHB. Wing B to Wing. Mid/Fwd Rotator to FP. Forward Rotator to forward rotation."],
+          ["5:00", "Ruck Primary, Wing Rotator, BP A, Mid/Fwd Rotator", "FP/Second Ruck to Ruck. Back Rotator to BP. Wing A to Wing. FP A and HF B return forward."],
+          ["10:00", "FP/Second Ruck, BP B, Wing B, Ruck/Rover", "Ruck Primary back to Ruck. BP A to BP. Wing Rotator to Wing. Mid/Fwd Rotator to midfield."]
+        ]
+      },
+      {
+        title: "Quarter 4",
+        note: "Final term",
+        rows: [
+          ["0:00", "Back Rotator, Forward Rotator, CHF/FF, Wing A", "BP B returns back. Ruck/Rover to midfield. FP/Second Ruck to FP. Wing B to Wing."],
+          ["5:00", "BP B, FF Only, Wing Rotator, HF B", "Back Rotator to BP. CHF/FF to Full Forward. Wing A to Wing. Forward Rotator to forward."],
+          ["10:00", "Centre Mid, Forward Rotator, Wing B, Mid/Fwd Rotator", "Rover to midfield. FF Only back to Full Forward, CHF/FF shifts to CHF. Wing Rotator to Wing. HF B forward."]
+        ]
+      }
+    ];
+
+    const defaultConstraints = [
+      "No player spends more than 10 minutes on the bench in either half.",
+      "Back line rotates through Back Rotator.",
+      "Back Rotator is backline-only and only swaps with backline roles.",
+      "Centre square rotations include starting mids plus Mid/Fwd Rotator.",
+      "Forward Rotator is forward-only this week.",
+      "Every rotation after Q1 0:00 must list exactly 4 position moves.",
+      "Wing Rotator rotates through the wings.",
+      "Ruck Primary has one 5-minute break during Q3, with FP/Second Ruck taking ruck.",
+      "CHF/FF plays CHF or Full Forward only.",
+      "FF Only plays Full Forward only."
+    ].join("\n");
+
+    const defaultMagnets = [
+      { id: "myles-davey", name: "Myles Davey", number: "16", role: "Full Back", group: "back", rotationRole: "Wing A", x: 57.1, y: 389.2 },
+      { id: "nathan-stoddard", name: "Nathan Stoddard", number: "15", role: "Back Pocket", group: "back", rotationRole: "Full Back", x: 96.4, y: 286.9 },
+      { id: "oliver-heslop", name: "Oliver Heslop", number: "23", role: "Back Pocket", group: "back", rotationRole: "BP B", x: 104.6, y: 496.5 },
+      { id: "will-urquhart", name: "Will Urquhart", number: "7", role: "Back Flank", group: "back", rotationRole: "BF A", x: 199.7, y: 205.1 },
+      { id: "brian-ibanda", name: "Brian Ibanda", number: "6", role: "CHB", group: "back", rotationRole: "FP/Second Ruck", x: 237.9, y: 390.6 },
+      { id: "will-ivinson", name: "Will Ivinson", number: "9", role: "Back Flank", group: "back", rotationRole: "Wing B", x: 207, y: 569.6 },
+      { id: "charlie-stiff", name: "Charlie Stiff", number: "1", role: "Wing", group: "mid", rotationRole: "Rover", x: 453.3, y: 122.9 },
+      { id: "nick-muir", name: "Nick Muir", number: "17", role: "Wing", group: "mid", rotationRole: "BF B", x: 444.9, y: 618.1 },
+      { id: "bennet-jeffs", name: "Bennet Jeffs", number: "24", role: "Ruck", group: "mid", rotationRole: "Ruck Primary", x: 442.5, y: 303.7 },
+      { id: "baxter-birrell", name: "Baxter Birrell", number: "5", role: "Ruck/Rover", group: "mid", rotationRole: "Ruck/Rover", x: 444.4, y: 357.3 },
+      { id: "jack-romelo", name: "Jack Romelo", number: "13", role: "Centre", group: "mid", rotationRole: "", x: 446.5, y: 412.5 },
+      { id: "masato-pearson", name: "Masato Pearson", number: "14", role: "Rover", group: "mid", rotationRole: "Centre Mid", x: 437.7, y: 466.8 },
+      { id: "tom-day", name: "Tom Day", number: "28", role: "Forward Flank", group: "forward", rotationRole: "HF A", x: 726.4, y: 187.5 },
+      { id: "elijah-robertson", name: "Elijah Robertson", number: "18", role: "Interchange", group: "bench", rotationRole: "Centre Half Back", x: 1027.6, y: 243.2 },
+      { id: "tom-morris", name: "Tom Morris", number: "3", role: "Forward Flank", group: "forward", rotationRole: "HF B", x: 720.7, y: 574.7 },
+      { id: "xavier-mccaig", name: "Xavier McCaig", number: "21", role: "Forward Pocket", group: "forward", rotationRole: "Forward Rotator", x: 815, y: 250 },
+      { id: "ben-veprek", name: "Ben Veprek", number: "20", role: "Full Forward", group: "forward", rotationRole: "FF Only", x: 848.6, y: 380.9 },
+      { id: "reuben-white", name: "Reuben White", number: "12", role: "Forward Pocket", group: "forward", rotationRole: "FP A", x: 815.3, y: 477.9 },
+      { id: "carter-andrews", name: "Carter Andrews", number: "19", role: "Interchange", group: "bench", rotationRole: "Wing Rotator", x: 1030, y: 124 },
+      { id: "cooper-matthews", name: "Cooper Matthews", number: "2", role: "Interchange", group: "bench", rotationRole: "Mid/Fwd Rotator", x: 1025.5, y: 182.3 },
+      { id: "cooper-ogrady", name: "Cooper O'Grady", number: "TBA", role: "Emergency", group: "emergency", rotationRole: "Back Rotator", x: 1017.4, y: 499.8 },
+      { id: "jett-thompson", name: "Jett Thompson", number: "22", role: "CHF", group: "forward", rotationRole: "CHF/FF", x: 645.8, y: 385.3 },
+      { id: "judd-marschall", name: "Judd Marschall", number: "4", role: "Interchange", group: "bench", rotationRole: "BP A", x: 1032.4, y: 304.1 },
+      { id: "ben-harrison", name: "Ben Harrison", number: "TBA", role: "Emergency", group: "emergency", rotationRole: "", x: 1020.3, y: 551.3 },
+      { id: "jack-gallus", name: "Jack Gallus", number: "TBA", role: "Emergency", group: "emergency", rotationRole: "", x: 1018.9, y: 604.7 }
+    ];
+
+    const board = document.querySelector("#board");
+    const magnetLayer = document.querySelector("#magnets");
+    const savedState = document.querySelector("#savedState");
+    const teamFile = document.querySelector("#teamFile");
+    const teamName = document.querySelector("#teamName");
+    const roundNumber = document.querySelector("#roundNumber");
+    const opposition = document.querySelector("#opposition");
+    const matchDate = document.querySelector("#matchDate");
+    const matchFormat = document.querySelector("#matchFormat");
+    const teamNameDisplay = document.querySelector("#teamNameDisplay");
+    const roundDisplay = document.querySelector("#roundDisplay");
+    const oppositionDisplay = document.querySelector("#oppositionDisplay");
+    const dateDisplay = document.querySelector("#dateDisplay");
+    const playerName = document.querySelector("#playerName");
+    const playerNumber = document.querySelector("#playerNumber");
+    const playerGroup = document.querySelector("#playerGroup");
+    const playerRole = document.querySelector("#playerRole");
+    const rotationRole = document.querySelector("#rotationRole");
+    const magnetStatus = document.querySelector("#magnetStatus");
+    const activeRotationTitle = document.querySelector("#activeRotationTitle");
+    const activeBench = document.querySelector("#activeBench");
+    const activeQuarterTitle = document.querySelector("#activeQuarterTitle");
+    const activeQuarterNote = document.querySelector("#activeQuarterNote");
+    const activeTime = document.querySelector("#activeTime");
+    const activeBenchRoles = document.querySelector("#activeBenchRoles");
+    const activeMoves = document.querySelector("#activeMoves");
+    const rotationStatus = document.querySelector("#rotationStatus");
+    const rotationList = document.querySelector("#rotationList");
+
+    let appState = migrateAppState(loadAppState());
+    let magnets = cloneMagnets(appState.magnets || defaultMagnets);
+    let matchDetails = { ...defaultDetails, ...(appState.matchDetails || {}) };
+    let rotationState = migrateRotationState({ constraints: defaultConstraints, ...(appState.rotationState || {}) });
+    let selectedId = magnets[0]?.id || null;
+    let activeRotationKey = appState.activeRotationKey || "0-0";
+    let drag = null;
+    let saveTimer = null;
+
+    function loadAppState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        return saved && typeof saved === "object" ? saved : {};
+      } catch {
+        localStorage.removeItem(STORAGE_KEY);
+        return {};
+      }
+    }
+
+    function migrateAppState(state) {
+      if (!state || typeof state !== "object") return {};
+      const migrated = { ...state };
+      if (Array.isArray(migrated.magnets)) {
+        migrated.magnets = migrated.magnets.map(magnet => ({
+          ...magnet,
+          rotationRole: normalizeRotationRole(magnet.rotationRole)
+        }));
+      }
+      if (migrated.rotationState && typeof migrated.rotationState === "object") {
+        migrated.rotationState = migrateRotationState(migrated.rotationState);
+      }
+      return migrated;
+    }
+
+    function migrateRotationState(source) {
+      const migrated = {};
+      Object.entries(source || {}).forEach(([key, value]) => {
+        migrated[key] = migrateRotationText(value);
+      });
+      if (migrated["q.3.r.1.bench"] === "Rover, FF Only, Wing Rotator, HF B") {
+        migrated["q.3.r.1.bench"] = "BP B, FF Only, Wing Rotator, HF B";
+      }
+      if (migrated["q.3.r.1.moves"] === "Back Rotator to midfield. CHF/FF to Full Forward. Wing A to Wing. Forward Rotator to forward.") {
+        migrated["q.3.r.1.moves"] = "Back Rotator to BP. CHF/FF to Full Forward. Wing A to Wing. Forward Rotator to forward.";
+      }
+      if (typeof migrated.constraints === "string") {
+        migrated.constraints = migrated.constraints
+          .replace("Centre square rotations include starting mids plus Mid/Fwd Rotator and Back Rotator.", "Centre square rotations include starting mids plus Mid/Fwd Rotator.");
+        if (!migrated.constraints.includes("Back Rotator is backline-only")) {
+          migrated.constraints = migrated.constraints.replace(
+            "Back line rotates through Back Rotator.",
+            "Back line rotates through Back Rotator.\nBack Rotator is backline-only and only swaps with backline roles."
+          );
+        }
+      }
+      return migrated;
+    }
+
+    function migrateRotationText(value) {
+      return typeof value === "string"
+        ? value
+            .replace(/Back\/Fwd Rotator/g, "Back Rotator")
+            .replace(/Mid\/Fwd B/g, "Mid/Fwd Rotator")
+            .replace(/Forward Rotator A/g, "Forward Rotator")
+            .replace(/Ruck Relief/g, "FP/Second Ruck")
+        : value;
+    }
+
+    function normalizeRotationRole(role) {
+      return migrateRotationText(String(role || ""));
+    }
+
+    function appPayload() {
+      return {
+        format: "afl-rotation-magnet-board",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        matchDetails: { ...matchDetails },
+        rotationState: { ...rotationState },
+        activeRotationKey,
+        magnets: cloneMagnets(magnets)
+      };
+    }
+
+    function scheduleSave(message = "Saved locally") {
+      savedState.textContent = "Saving...";
+      window.clearTimeout(saveTimer);
+      saveTimer = window.setTimeout(() => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appPayload()));
+        savedState.textContent = message;
+      }, 120);
+    }
+
+    function saveNow(message = "Saved locally") {
+      window.clearTimeout(saveTimer);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appPayload()));
+      savedState.textContent = message;
+    }
+
+    function cloneMagnets(source) {
+      const used = new Set();
+      return source.map(item => {
+        const normalized = normalizeMagnet(item);
+        const base = normalized.id || slugId(normalized.name);
+        let id = base;
+        let index = 2;
+        while (used.has(id)) {
+          id = `${base}-${index}`;
+          index += 1;
+        }
+        normalized.id = id;
+        used.add(id);
+        return normalized;
+      });
+    }
+
+    function normalizeMagnet(magnet) {
+      const normalized = {
+        id: String(magnet.id || slugId(magnet.name || "magnet")),
+        name: String(magnet.name || "New Magnet"),
+        number: String(magnet.number || ""),
+        role: String(magnet.role || "Interchange"),
+        group: colors[magnet.group] ? magnet.group : "bench",
+        rotationRole: normalizeRotationRole(magnet.rotationRole),
+        x: Number.isFinite(Number(magnet.x)) ? Number(magnet.x) : 1030,
+        y: Number.isFinite(Number(magnet.y)) ? Number(magnet.y) : 364
+      };
+      return normalized;
+    }
+
+    function slugId(base) {
+      return String(base || "magnet").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "magnet";
+    }
+
+    function populateRotationRoleOptions() {
+      rotationRole.innerHTML = [
+        `<option value="">Unassigned</option>`,
+        ...rotationRoles.map(([role]) => `<option value="${escapeText(role)}">${escapeText(role)}</option>`)
+      ].join("");
+    }
+
+    function escapeText(value) {
+      return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[char]);
+    }
+
+    function truncateText(value, maxLength) {
+      const text = String(value ?? "").trim();
+      if (!text) return "-";
+      return text.length > maxLength ? `${text.slice(0, maxLength - 1)}...` : text;
+    }
+
+    function syncInput(input, value) {
+      if (document.activeElement !== input) {
+        input.value = value ?? "";
+      }
+    }
+
+    function magnetWidth(magnet) {
+      const nameLength = magnet.name.length;
+      return Math.max(112, Math.min(176, 60 + nameLength * 7.6));
+    }
+
+    function nameFontSize(name) {
+      if (name.length > 17) return 12.8;
+      if (name.length > 14) return 13.8;
+      return 15.2;
+    }
+
+    function getSelected() {
+      return magnets.find(item => item.id === selectedId) || null;
+    }
+
+    function roleNamesForActiveRotation() {
+      const rotation = currentRotationValues();
+      return splitRoles(rotation.bench);
+    }
+
+    function activeRotationRoleSet() {
+      return new Set(roleNamesForActiveRotation());
+    }
+
+    function renderBoard() {
+      const activeRoles = activeRotationRoleSet();
+      magnetLayer.innerHTML = magnets.map(magnet => {
+        const width = magnetWidth(magnet);
+        const color = colors[magnet.group] || colors.bench;
+        const selectedClass = magnet.id === selectedId ? " magnet-selected" : "";
+        const rotationClass = activeRoles.has(magnet.rotationRole) ? " magnet-rotation" : "";
+        const fontSize = nameFontSize(magnet.name);
+        const textX = width / 2;
+        const numberX = width - 12;
+        const roleLabel = magnet.rotationRole ? `<text class="rotation-tag" x="${textX}" y="-6" text-anchor="middle">${escapeText(magnet.rotationRole)}</text>` : "";
+        return `
+          <g class="magnet${selectedClass}${rotationClass}" data-id="${escapeText(magnet.id)}" transform="translate(${magnet.x} ${magnet.y})" filter="url(#magnetShadow)">
+            ${roleLabel}
+            <rect class="magnet-card" x="0" y="0" width="${width}" height="46" rx="4"></rect>
+            <rect x="0" y="4" width="7" height="38" rx="2" fill="${color}"></rect>
+            <rect x="0" y="39" width="${width}" height="7" rx="2" fill="${color}" opacity="0.85"></rect>
+            <text class="magnet-name" x="${textX}" y="21" text-anchor="middle" font-size="${fontSize}">${escapeText(magnet.name)}</text>
+            <text class="magnet-number" x="${numberX}" y="11" text-anchor="middle">${escapeText(magnet.number)}</text>
+            <text class="magnet-role" x="${textX}" y="36" text-anchor="middle" fill="${color}">${escapeText(magnet.role.toUpperCase())}</text>
+          </g>
+        `;
+      }).join("");
+      renderMatchDetails();
+      renderEditor();
+    }
+
+    function renderMatchDetails() {
+      const title = matchDetails.teamName || defaultTeamName;
+      syncInput(teamName, title);
+      syncInput(roundNumber, matchDetails.round);
+      syncInput(opposition, matchDetails.opposition);
+      syncInput(matchDate, matchDetails.date);
+      syncInput(matchFormat, matchDetails.format);
+      teamNameDisplay.textContent = truncateText(title, 46);
+      roundDisplay.textContent = truncateText(matchDetails.round, 12);
+      oppositionDisplay.textContent = truncateText(matchDetails.opposition, 30);
+      dateDisplay.textContent = truncateText(matchDetails.date, 16);
+    }
+
+    function renderEditor() {
+      const selected = getSelected();
+      const disabled = !selected;
+      [playerName, playerNumber, playerGroup, playerRole, rotationRole].forEach(input => {
+        input.disabled = disabled;
+      });
+      document.querySelector("#deleteMagnet").disabled = disabled;
+      document.querySelector("#duplicateMagnet").disabled = disabled;
+      if (!selected) {
+        playerName.value = "";
+        playerNumber.value = "";
+        playerRole.value = "";
+        playerGroup.value = "bench";
+        rotationRole.value = "";
+        magnetStatus.textContent = "";
+        return;
+      }
+      syncInput(playerName, selected.name);
+      syncInput(playerNumber, selected.number);
+      syncInput(playerRole, selected.role);
+      if (document.activeElement !== playerGroup) playerGroup.value = selected.group;
+      if (document.activeElement !== rotationRole) rotationRole.value = selected.rotationRole;
+      const inActiveRotation = activeRotationRoleSet().has(selected.rotationRole);
+      magnetStatus.textContent = `${Math.round(selected.x)}, ${Math.round(selected.y)}${inActiveRotation ? " | active rotation" : ""}`;
+    }
+
+    function rotationKey(qIndex, rIndex) {
+      return `${qIndex}-${rIndex}`;
+    }
+
+    function parseRotationKey(key) {
+      const [q, r] = String(key).split("-").map(part => Number(part));
+      return {
+        qIndex: Number.isInteger(q) ? q : 0,
+        rIndex: Number.isInteger(r) ? r : 0
+      };
+    }
+
+    function allRotationRefs() {
+      const refs = [];
+      defaultQuarters.forEach((quarter, qIndex) => {
+        quarter.rows.forEach((row, rIndex) => {
+          refs.push({ qIndex, rIndex, quarter, row, key: rotationKey(qIndex, rIndex) });
+        });
+      });
+      return refs;
+    }
+
+    function defaultRotationRef(qIndex, rIndex) {
+      return allRotationRefs().find(ref => ref.qIndex === qIndex && ref.rIndex === rIndex) || allRotationRefs()[0];
+    }
+
+    function rotationValue(key, fallback) {
+      return Object.prototype.hasOwnProperty.call(rotationState, key) ? rotationState[key] : fallback;
+    }
+
+    function currentRotationValues() {
+      const { qIndex, rIndex } = parseRotationKey(activeRotationKey);
+      const ref = defaultRotationRef(qIndex, rIndex);
+      return valuesForRotation(ref.qIndex, ref.rIndex);
+    }
+
+    function valuesForRotation(qIndex, rIndex) {
+      const ref = defaultRotationRef(qIndex, rIndex);
+      return {
+        qIndex,
+        rIndex,
+        key: rotationKey(qIndex, rIndex),
+        title: rotationValue(`q.${qIndex}.title`, ref.quarter.title),
+        note: rotationValue(`q.${qIndex}.note`, ref.quarter.note),
+        time: rotationValue(`q.${qIndex}.r.${rIndex}.time`, ref.row[0]),
+        bench: rotationValue(`q.${qIndex}.r.${rIndex}.bench`, ref.row[1]),
+        moves: rotationValue(`q.${qIndex}.r.${rIndex}.moves`, ref.row[2])
+      };
+    }
+
+    function setRotationValue(path, value) {
+      rotationState[path] = value;
+      scheduleSave();
+      renderRotationList();
+      renderActiveBench();
+      renderBoard();
+      updateRotationStatus();
+    }
+
+    function splitRoles(value) {
+      return String(value || "")
+        .split(",")
+        .map(item => item.trim())
+        .filter(Boolean);
+    }
+
+    function rolePlayerMap() {
+      const map = new Map(rotationRoles.map(([role, player]) => [role, player]));
+      magnets.forEach(magnet => {
+        if (magnet.rotationRole) {
+          map.set(magnet.rotationRole, magnet.name);
+        }
+      });
+      return map;
+    }
+
+    function magnetForRole(role) {
+      return magnets.find(magnet => magnet.rotationRole === role) || null;
+    }
+
+    function roleReplacementMap() {
+      return Array.from(rolePlayerMap().entries()).sort((a, b) => b[0].length - a[0].length);
+    }
+
+    function replaceRoles(text, mode = "name") {
+      let output = String(text || "");
+      roleReplacementMap().forEach(([role, player]) => {
+        const replacement = player ? (mode === "both" ? `${role} (${player})` : player) : role;
+        const escaped = role.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const pattern = new RegExp(`(^|[^A-Za-z0-9/])(${escaped})(?=$|[^A-Za-z0-9/])`, "g");
+        output = output.replace(pattern, (match, prefix) => `${prefix}${replacement}`);
+      });
+      return output;
+    }
+
+    function benchWithPlayerNames(text) {
+      return splitRoles(text)
+        .map(role => {
+          const magnet = magnetForRole(role);
+          return magnet ? magnet.name : replaceRoles(role, "name");
+        })
+        .filter(Boolean)
+        .join(", ");
+    }
+
+    function movesWithPlayerNames(text) {
+      return replaceRoles(text, "name");
+    }
+
+    function countPositionMoves(text) {
+      return String(text || "")
+        .split(/[.;\n]+/)
+        .map(part => part.trim())
+        .filter(Boolean)
+        .length;
+    }
+
+    function validateMoveCounts() {
+      const issues = [];
+      allRotationRefs().forEach(ref => {
+        if (ref.qIndex === 0 && ref.rIndex === 0) return;
+        const rotation = valuesForRotation(ref.qIndex, ref.rIndex);
+        const count = countPositionMoves(rotation.moves);
+        if (count !== 4) {
+          issues.push({ ...rotation, count });
+        }
+      });
+      return issues;
+    }
+
+    function renderActiveBench() {
+      const rotation = currentRotationValues();
+      const roles = splitRoles(rotation.bench);
+      activeRotationTitle.innerHTML = `${escapeText(rotation.title)} ${escapeText(rotation.time)}<span>Bench</span>`;
+      activeBench.innerHTML = roles.map(role => {
+        const magnet = magnetForRole(role);
+        const player = magnet ? magnet.name : "Unassigned";
+        const missingClass = magnet ? "" : " missing";
+        return `
+          <div class="bench-item">
+            <div class="bench-role">${escapeText(role)}</div>
+            <div class="bench-player${missingClass}">${escapeText(player)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderActiveRotation() {
+      const rotation = currentRotationValues();
+      syncInput(activeQuarterTitle, rotation.title);
+      syncInput(activeQuarterNote, rotation.note);
+      syncInput(activeTime, rotation.time);
+      syncInput(activeBenchRoles, rotation.bench);
+      syncInput(activeMoves, rotation.moves);
+      renderActiveBench();
+      updateRotationStatus();
+    }
+
+    function renderRotationList() {
+      const issues = new Set(validateMoveCounts().map(issue => issue.key));
+      rotationList.innerHTML = allRotationRefs().map(ref => {
+        const rotation = valuesForRotation(ref.qIndex, ref.rIndex);
+        const players = benchWithPlayerNames(rotation.bench) || "Unassigned";
+        const invalidClass = issues.has(rotation.key) ? " invalid" : "";
+        return `
+          <button class="rotation-button${invalidClass}" type="button" data-rotation-key="${rotation.key}" aria-current="${rotation.key === activeRotationKey}">
+            <span class="rotation-time">${escapeText(rotation.time)}</span>
+            <span class="rotation-summary">
+              <span class="rotation-name">${escapeText(rotation.title)}</span>
+              <span class="rotation-players">${escapeText(players)}</span>
+            </span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function updateRotationStatus() {
+      const issues = validateMoveCounts();
+      const activeIssue = issues.find(issue => issue.key === activeRotationKey);
+      if (activeIssue) {
+        rotationStatus.textContent = `Move count ${activeIssue.count}/4`;
+      } else if (issues.length) {
+        rotationStatus.textContent = `${issues.length} rotation${issues.length === 1 ? "" : "s"} need move counts checked`;
+      } else {
+        rotationStatus.textContent = "Rotation plan ready";
+      }
+    }
+
+    function selectRotation(key) {
+      activeRotationKey = key;
+      scheduleSave();
+      renderRotationList();
+      renderActiveRotation();
+      renderBoard();
+    }
+
+    function selectAdjacentRotation(delta) {
+      const refs = allRotationRefs();
+      const current = refs.findIndex(ref => ref.key === activeRotationKey);
+      const nextIndex = (current + delta + refs.length) % refs.length;
+      selectRotation(refs[nextIndex].key);
+    }
+
+    function updateSelected(patch) {
+      const selected = getSelected();
+      if (!selected) return;
+      Object.assign(selected, patch);
+      scheduleSave();
+      renderBoard();
+      renderRotationList();
+      renderActiveBench();
+    }
+
+    function updateMatchDetails(patch) {
+      matchDetails = { ...matchDetails, ...patch };
+      scheduleSave();
+      renderMatchDetails();
+    }
+
+    function svgPoint(event) {
+      const point = board.createSVGPoint();
+      point.x = event.clientX;
+      point.y = event.clientY;
+      return point.matrixTransform(board.getScreenCTM().inverse());
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function uniqueId(base) {
+      const slug = slugId(base);
+      let id = slug;
+      let index = 2;
+      while (magnets.some(item => item.id === id)) {
+        id = `${slug}-${index}`;
+        index += 1;
+      }
+      return id;
+    }
+
+    function filenamePart(value) {
+      return String(value || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)/g, "");
+    }
+
+    function safeFilenamePart(value) {
+      return String(value || "")
+        .replace(/[^a-z0-9]+/gi, "_")
+        .replace(/^_+|_+$/g, "")
+        .slice(0, 80) || "Rotation";
+    }
+
+    function download(filename, blob) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 250);
+    }
+
+    function saveTeamFile() {
+      const parts = [
+        "afl-rotation-board",
+        matchDetails.round ? `round-${filenamePart(matchDetails.round)}` : "",
+        filenamePart(matchDetails.opposition),
+        filenamePart(matchDetails.date)
+      ].filter(Boolean);
+      const json = JSON.stringify(appPayload(), null, 2);
+      download(`${parts.join("-") || "afl-rotation-board"}.json`, new Blob([json], { type: "application/json;charset=utf-8" }));
+      savedState.textContent = "Team file saved";
+    }
+
+    function saveBaseline() {
+      const hasBaseline = Boolean(localStorage.getItem(BASELINE_KEY));
+      const message = hasBaseline
+        ? "Replace the saved baseline with the current board and rotation plan?"
+        : "Save the current board and rotation plan as the baseline?";
+      if (!window.confirm(message)) return;
+      localStorage.setItem(BASELINE_KEY, JSON.stringify(appPayload()));
+      saveNow("Baseline saved");
+    }
+
+    function loadBaseline() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(BASELINE_KEY));
+        return saved && typeof saved === "object" ? saved : null;
+      } catch {
+        localStorage.removeItem(BASELINE_KEY);
+        return null;
+      }
+    }
+
+    function importTeamPayload(payload) {
+      const importedMagnets = Array.isArray(payload) ? payload : payload?.magnets;
+      if (!Array.isArray(importedMagnets) || !importedMagnets.length) {
+        throw new Error("That file does not contain any team magnets.");
+      }
+      magnets = cloneMagnets(importedMagnets);
+      matchDetails = { ...defaultDetails, ...(payload.matchDetails || payload.details || {}) };
+      rotationState = migrateRotationState({ constraints: defaultConstraints, ...(payload.rotationState || {}) });
+      activeRotationKey = payload.activeRotationKey || "0-0";
+      selectedId = magnets[0]?.id || null;
+      saveNow("Team imported");
+      renderAll();
+    }
+
+    function importTeamFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          importTeamPayload(JSON.parse(String(reader.result)));
+        } catch (error) {
+          window.alert(error instanceof Error ? error.message : "Could not import that team file.");
+        } finally {
+          teamFile.value = "";
+        }
+      };
+      reader.onerror = () => {
+        window.alert("Could not read that team file.");
+        teamFile.value = "";
+      };
+      reader.readAsText(file);
+    }
+
+    function cleanSvgForExport() {
+      const clone = board.cloneNode(true);
+      clone.querySelectorAll(".magnet-selected").forEach(node => node.classList.remove("magnet-selected"));
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      clone.setAttribute("width", "1280");
+      clone.setAttribute("height", "820");
+      return new XMLSerializer().serializeToString(clone);
+    }
+
+    function exportBoardPngFile() {
+      const url = URL.createObjectURL(new Blob([cleanSvgForExport()], { type: "image/svg+xml;charset=utf-8" }));
+      const image = new Image();
+      image.onload = () => {
+        const scale = 2;
+        const canvas = document.createElement("canvas");
+        canvas.width = 1280 * scale;
+        canvas.height = 820 * scale;
+        const context = canvas.getContext("2d");
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(blob => {
+          if (blob) download("afl-rotation-magnet-board.png", blob);
+          URL.revokeObjectURL(url);
+        }, "image/png");
+      };
+      image.src = url;
+    }
+
+    function buildExecutedPlan() {
+      return {
+        title: `${matchDetails.teamName || defaultTeamName} Rotation Plan`,
+        subtitle: [matchDetails.round, matchDetails.opposition, matchDetails.date, matchDetails.format]
+          .filter(Boolean)
+          .join(" - "),
+        round: matchDetails.round || "Round",
+        checks: rotationState.constraints || defaultConstraints,
+        quarters: defaultQuarters.map((quarter, qIndex) => ({
+          title: rotationValue(`q.${qIndex}.title`, quarter.title),
+          note: rotationValue(`q.${qIndex}.note`, quarter.note),
+          rows: quarter.rows.map((row, rIndex) => ({
+            time: rotationValue(`q.${qIndex}.r.${rIndex}.time`, row[0]),
+            bench: benchWithPlayerNames(rotationValue(`q.${qIndex}.r.${rIndex}.bench`, row[1])),
+            moves: movesWithPlayerNames(rotationValue(`q.${qIndex}.r.${rIndex}.moves`, row[2]))
+          }))
+        }))
+      };
+    }
+
+    function drawRounded(ctx, x, y, w, h, r, fill, stroke, lineWidth = 1) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+      if (fill) {
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = lineWidth;
+        ctx.stroke();
+      }
+    }
+
+    function canvasFont(size, weight = 400) {
+      return `${weight} ${size}px Arial, Helvetica, sans-serif`;
+    }
+
+    function fitCanvasText(ctx, text, x, y, maxWidth, size, weight, color, align = "left") {
+      let fontSize = size;
+      ctx.textAlign = align;
+      ctx.textBaseline = "top";
+      ctx.fillStyle = color;
+      ctx.font = canvasFont(fontSize, weight);
+      while (ctx.measureText(text).width > maxWidth && fontSize > 24) {
+        fontSize -= 2;
+        ctx.font = canvasFont(fontSize, weight);
+      }
+      ctx.fillText(text, x, y);
+    }
+
+    function wrapCanvasLines(ctx, text, maxWidth, maxLines = Infinity) {
+      const lines = [];
+      String(text || "").split(/\n+/).forEach(paragraph => {
+        const words = paragraph.trim().split(/\s+/).filter(Boolean);
+        let line = "";
+        words.forEach(word => {
+          const trial = line ? `${line} ${word}` : word;
+          if (ctx.measureText(trial).width <= maxWidth) {
+            line = trial;
+          } else {
+            if (line) lines.push(line);
+            line = word;
+          }
+        });
+        if (line) lines.push(line);
+      });
+
+      if (lines.length <= maxLines) return lines;
+      const clipped = lines.slice(0, maxLines);
+      let last = clipped[clipped.length - 1];
+      while (last.length > 0 && ctx.measureText(`${last}...`).width > maxWidth) {
+        last = last.slice(0, -1);
+      }
+      clipped[clipped.length - 1] = `${last}...`;
+      return clipped;
+    }
+
+    function drawCanvasWrapped(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+      const lines = wrapCanvasLines(ctx, text, maxWidth, maxLines);
+      lines.forEach((line, index) => {
+        ctx.fillText(line, x, y + index * lineHeight);
+      });
+      return y + lines.length * lineHeight;
+    }
+
+    function drawExportPanel(ctx, quarter, x, y, qIndex) {
+      const accents = ["#111827", "#0f766e", "#b45309", "#991b1b"];
+      const rowColors = ["#d9eef7", "#e8f4df", "#fff3d4"];
+      const panelW = 1088;
+      const panelH = 634;
+
+      drawRounded(ctx, x, y, panelW, panelH, 20, "#f8fafc", "#d6dde6", 3);
+      drawRounded(ctx, x, y, panelW, 86, 20, accents[qIndex], null);
+      ctx.fillStyle = accents[qIndex];
+      ctx.fillRect(x, y + 56, panelW, 30);
+
+      fitCanvasText(ctx, quarter.title, x + 38, y + 24, 380, 38, 800, "#ffffff");
+      fitCanvasText(ctx, quarter.note, x + 870, y + 26, 310, 25, 800, "#ffffff", "right");
+
+      quarter.rows.forEach((row, rIndex) => {
+        const rowY = y + 118 + rIndex * 164;
+        const badge = qIndex === 2 && rIndex === 1 ? "#ffe4e1" : rowColors[rIndex];
+
+        drawRounded(ctx, x + 32, rowY, 1024, 144, 14, "#ffffff", "#e5e7eb", 2);
+        drawRounded(ctx, x + 32, rowY, 130, 144, 14, badge, null);
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#111827";
+        ctx.font = canvasFont(35, 800);
+        ctx.fillText(row.time, x + 97, rowY + 58);
+        ctx.fillStyle = "#6b7280";
+        ctx.font = canvasFont(22, 800);
+        ctx.fillText("BENCH", x + 97, rowY + 95);
+
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillStyle = "#111827";
+        ctx.font = canvasFont(28, 800);
+        const textY = drawCanvasWrapped(ctx, row.bench, x + 194, rowY + 18, 835, 31, 2);
+
+        ctx.fillStyle = "#1f2937";
+        ctx.font = canvasFont(25, 400);
+        drawCanvasWrapped(ctx, row.moves, x + 194, textY + 8, 835, 29, 2);
+      });
+    }
+
+    function teamLogoDataUrl() {
+      return document.querySelector(".team-logo")?.getAttribute("href") || "";
+    }
+
+    function loadCanvasImage(src) {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error("Could not load the team logo."));
+        image.src = src;
+      });
+    }
+
+    function drawContainedImage(ctx, image, x, y, maxWidth, maxHeight) {
+      const sourceWidth = image.naturalWidth || image.width || maxWidth;
+      const sourceHeight = image.naturalHeight || image.height || maxHeight;
+      const scale = Math.min(maxWidth / sourceWidth, maxHeight / sourceHeight);
+      const width = sourceWidth * scale;
+      const height = sourceHeight * scale;
+      const drawX = x + (maxWidth - width) / 2;
+      const drawY = y + (maxHeight - height) / 2;
+      ctx.drawImage(image, drawX, drawY, width, height);
+    }
+
+    function drawPlanCanvas(plan, logoImage) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 2400;
+      canvas.height = 1800;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#f4f5f1";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      drawRounded(ctx, 54, 52, 2292, 1696, 30, "#ffffff", "#c8ced6", 5);
+
+      if (logoImage) {
+        drawContainedImage(ctx, logoImage, 112, 82, 164, 126);
+      }
+
+      fitCanvasText(ctx, plan.title, 332, 100, 1320, 58, 800, "#111827");
+      fitCanvasText(ctx, plan.subtitle, 336, 171, 1260, 31, 400, "#4b5563");
+
+      drawRounded(ctx, 1730, 88, 518, 124, 18, "#f8fafc", "#cbd5e1", 3);
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = "#6b7280";
+      ctx.font = canvasFont(22, 800);
+      ctx.fillText("TIMING", 1764, 118);
+      ctx.fillStyle = "#4b5563";
+      ctx.font = canvasFont(24, 800);
+      ctx.fillText("Bench group for the next 5 minutes", 1764, 160);
+
+      drawExportPanel(ctx, plan.quarters[0], 96, 250, 0);
+      drawExportPanel(ctx, plan.quarters[1], 1216, 250, 1);
+      drawExportPanel(ctx, plan.quarters[2], 96, 930, 2);
+      drawExportPanel(ctx, plan.quarters[3], 1216, 930, 3);
+
+      drawRounded(ctx, 96, 1600, 2208, 92, 18, "#f8fafc", "#d6dde6", 3);
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = "#1f2937";
+      ctx.font = canvasFont(25, 800);
+      drawCanvasWrapped(ctx, plan.checks, 130, 1622, 2130, 31, 2);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#4b5563";
+      ctx.font = canvasFont(23, 800);
+      ctx.fillText("Sideline rotation chart - move players at 0:00, 5:00 and 10:00 of each quarter", 1200, 1726);
+
+      return canvas;
+    }
+
+    function downloadCanvas(canvas, filename) {
+      canvas.toBlob(blob => {
+        if (!blob) return;
+        download(filename, blob);
+      }, "image/png");
+    }
+
+    async function exportRotationsPng() {
+      const issues = validateMoveCounts();
+      if (issues.length) {
+        selectRotation(issues[0].key);
+        savedState.textContent = "Check rotations";
+        return;
+      }
+      const plan = buildExecutedPlan();
+      let logoImage = null;
+      try {
+        logoImage = await loadCanvasImage(teamLogoDataUrl());
+      } catch {
+        logoImage = null;
+      }
+      const canvas = drawPlanCanvas(plan, logoImage);
+      const file = `${safeFilenamePart(matchDetails.round || "Round")}_${safeFilenamePart(matchDetails.opposition || "Opponent")}_Rotation_Plan.png`;
+      downloadCanvas(canvas, file);
+      savedState.textContent = "Rotations image exported";
+    }
+
+    function renderAll() {
+      renderRotationList();
+      renderActiveRotation();
+      renderBoard();
+    }
+
+    board.addEventListener("pointerdown", event => {
+      const magnetNode = event.target.closest(".magnet");
+      if (!magnetNode) return;
+      const id = magnetNode.dataset.id;
+      const selected = magnets.find(item => item.id === id);
+      if (!selected) return;
+      selectedId = id;
+      renderBoard();
+      const point = svgPoint(event);
+      drag = {
+        id,
+        dx: point.x - selected.x,
+        dy: point.y - selected.y
+      };
+      board.setPointerCapture(event.pointerId);
+    });
+
+    board.addEventListener("pointermove", event => {
+      if (!drag) return;
+      const point = svgPoint(event);
+      const selected = magnets.find(item => item.id === drag.id);
+      if (!selected) return;
+      selected.x = clamp(point.x - drag.dx, 42, 1230 - magnetWidth(selected));
+      selected.y = clamp(point.y - drag.dy, 58, 730);
+      scheduleSave();
+      renderBoard();
+    });
+
+    board.addEventListener("pointerup", event => {
+      if (!drag) return;
+      drag = null;
+      if (board.hasPointerCapture(event.pointerId)) {
+        board.releasePointerCapture(event.pointerId);
+      }
+    });
+
+    board.addEventListener("pointercancel", () => {
+      drag = null;
+    });
+
+    board.addEventListener("dblclick", event => {
+      const magnetNode = event.target.closest(".magnet");
+      if (!magnetNode) return;
+      const selected = magnets.find(item => item.id === magnetNode.dataset.id);
+      if (!selected) return;
+      const nextName = window.prompt("Name", selected.name);
+      if (nextName === null) return;
+      const nextNumber = window.prompt("Number", selected.number);
+      if (nextNumber === null) return;
+      updateSelected({ name: nextName.trim() || selected.name, number: nextNumber.trim() });
+    });
+
+    playerName.addEventListener("input", () => updateSelected({ name: playerName.value }));
+    playerNumber.addEventListener("input", () => updateSelected({ number: playerNumber.value }));
+    playerRole.addEventListener("input", () => updateSelected({ role: playerRole.value }));
+    playerGroup.addEventListener("change", () => updateSelected({ group: playerGroup.value }));
+    rotationRole.addEventListener("change", () => updateSelected({ rotationRole: rotationRole.value }));
+    teamName.addEventListener("input", () => updateMatchDetails({ teamName: teamName.value }));
+    roundNumber.addEventListener("input", () => updateMatchDetails({ round: roundNumber.value }));
+    opposition.addEventListener("input", () => updateMatchDetails({ opposition: opposition.value }));
+    matchDate.addEventListener("input", () => updateMatchDetails({ date: matchDate.value }));
+    matchFormat.addEventListener("input", () => updateMatchDetails({ format: matchFormat.value }));
+
+    activeQuarterTitle.addEventListener("input", () => {
+      const { qIndex } = parseRotationKey(activeRotationKey);
+      setRotationValue(`q.${qIndex}.title`, activeQuarterTitle.value);
+    });
+    activeQuarterNote.addEventListener("input", () => {
+      const { qIndex } = parseRotationKey(activeRotationKey);
+      setRotationValue(`q.${qIndex}.note`, activeQuarterNote.value);
+    });
+    activeTime.addEventListener("input", () => {
+      const { qIndex, rIndex } = parseRotationKey(activeRotationKey);
+      setRotationValue(`q.${qIndex}.r.${rIndex}.time`, activeTime.value);
+    });
+    activeBenchRoles.addEventListener("input", () => {
+      const { qIndex, rIndex } = parseRotationKey(activeRotationKey);
+      setRotationValue(`q.${qIndex}.r.${rIndex}.bench`, activeBenchRoles.value);
+    });
+    activeMoves.addEventListener("input", () => {
+      const { qIndex, rIndex } = parseRotationKey(activeRotationKey);
+      setRotationValue(`q.${qIndex}.r.${rIndex}.moves`, activeMoves.value);
+    });
+
+    rotationList.addEventListener("click", event => {
+      const button = event.target.closest("[data-rotation-key]");
+      if (!button) return;
+      selectRotation(button.dataset.rotationKey);
+    });
+
+    document.querySelector("#prevRotation").addEventListener("click", () => selectAdjacentRotation(-1));
+    document.querySelector("#nextRotation").addEventListener("click", () => selectAdjacentRotation(1));
+
+    document.querySelector("#addMagnet").addEventListener("click", () => {
+      const id = uniqueId("New Magnet");
+      magnets.push({
+        id,
+        name: "New Magnet",
+        number: "",
+        role: "Interchange",
+        group: "bench",
+        rotationRole: "",
+        x: 1030,
+        y: 364
+      });
+      selectedId = id;
+      scheduleSave();
+      renderAll();
+      playerName.focus();
+      playerName.select();
+    });
+
+    document.querySelector("#duplicateMagnet").addEventListener("click", () => {
+      const selected = getSelected();
+      if (!selected) return;
+      const copy = {
+        ...selected,
+        id: uniqueId(selected.name),
+        x: clamp(selected.x + 28, 42, 1100),
+        y: clamp(selected.y + 28, 58, 730)
+      };
+      magnets.push(copy);
+      selectedId = copy.id;
+      scheduleSave();
+      renderAll();
+    });
+
+    document.querySelector("#deleteMagnet").addEventListener("click", () => {
+      const selected = getSelected();
+      if (!selected) return;
+      magnets = magnets.filter(item => item.id !== selected.id);
+      selectedId = magnets[0]?.id || null;
+      scheduleSave();
+      renderAll();
+    });
+
+    document.querySelector("#resetBoard").addEventListener("click", () => {
+      const baseline = loadBaseline();
+      if (!window.confirm("Reset the board to the saved baseline?")) return;
+      if (baseline) {
+        importTeamPayload(baseline);
+      } else {
+        magnets = cloneMagnets(defaultMagnets);
+        matchDetails = { ...defaultDetails };
+        rotationState = { constraints: defaultConstraints };
+        activeRotationKey = "0-0";
+        selectedId = magnets[0]?.id || null;
+        saveNow("Reset to defaults");
+        renderAll();
+      }
+    });
+
+    document.querySelector("#saveBaseline").addEventListener("click", saveBaseline);
+    document.querySelector("#saveTeam").addEventListener("click", saveTeamFile);
+    document.querySelector("#importTeam").addEventListener("click", () => teamFile.click());
+    teamFile.addEventListener("change", () => importTeamFile(teamFile.files?.[0]));
+    document.querySelector("#exportBoardPng").addEventListener("click", exportBoardPngFile);
+    document.querySelector("#exportRotationsPng").addEventListener("click", exportRotationsPng);
+    document.querySelector("#openHelp").addEventListener("click", () => {
+      const helpWindow = window.open("./HELP.html", "aflRotationMagnetBoardHelp");
+      if (helpWindow) {
+        helpWindow.focus();
+      } else {
+        savedState.textContent = "Allow pop-ups to open Help";
+      }
+    });
+
+    populateRotationRoleOptions();
+    renderAll();
+
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>

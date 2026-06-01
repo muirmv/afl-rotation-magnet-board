@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#174d74"/>
+  <path d="M112 76h288a36 36 0 0 1 36 36v288a36 36 0 0 1-36 36H112a36 36 0 0 1-36-36V112a36 36 0 0 1 36-36Z" fill="#f8f8f5"/>
+  <ellipse cx="256" cy="256" rx="122" ry="178" fill="none" stroke="#20272f" stroke-width="18"/>
+  <rect x="229" y="83" width="54" height="44" fill="none" stroke="#20272f" stroke-width="14"/>
+  <rect x="229" y="385" width="54" height="44" fill="none" stroke="#20272f" stroke-width="14"/>
+  <path d="M158 178c48 33 148 33 196 0" fill="none" stroke="#55a23e" stroke-width="16" stroke-linecap="round"/>
+  <path d="M158 334c48-33 148-33 196 0" fill="none" stroke="#b73a3a" stroke-width="16" stroke-linecap="round"/>
+  <rect x="156" y="232" width="200" height="48" rx="10" fill="#ffffff" stroke="#aeb6bd" stroke-width="8"/>
+  <rect x="156" y="268" width="200" height="12" fill="#1781aa"/>
+  <text x="256" y="263" text-anchor="middle" font-family="Arial, sans-serif" font-size="32" font-weight="900" fill="#182433">U15</text>
+</svg>
