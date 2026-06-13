@@ -135,8 +135,8 @@
       <h1>AFL Rotation Magnet Board Help</h1>
 
       <h2>What this app does</h2>
-      <p>The AFL Rotation Magnet Board helps you set up your team board and manage planned rotations during a game.</p>
-      <p>Use the board to place player magnets in their starting positions. Use the rotation panel to choose which rotation is active, see which players should be on the bench, and edit the rotation plan.</p>
+      <p>The AFL Rotation Magnet Board helps you set up your team board and manage flexible game-day rotations.</p>
+      <p>Use the board to place player magnets in their starting positions. Use the rotation builder to choose who rests, who moves, and who takes the ruck at each point in the game.</p>
       <p>Your changes are saved automatically in the browser you are using. Use <code>Save Team</code> to keep a backup file.</p>
 
       <h2>Quick start</h2>
@@ -146,7 +146,7 @@
         <li>Drag player magnets around the board to place them.</li>
         <li>Click a player magnet to edit that player in the <code>Selected Magnet</code> panel.</li>
         <li>Use the <code>Rotation Plan</code> list, or <code>Prev</code> and <code>Next</code>, to choose the active rotation.</li>
-        <li>Check the <code>Active Rotation</code> panel to see the bench players and position moves.</li>
+        <li>Use the <code>Active Rotation</code> panel to set resting players, player moves, ruck changes, and notes.</li>
         <li>Use <code>Rotations Image</code> to export the sideline rotation chart.</li>
       </ol>
 
@@ -159,67 +159,58 @@
         <li><code>No.</code> changes the jumper number.</li>
         <li><code>Group</code> changes the colour group: Back, Midfield, Forward, Interchange, or Emergency.</li>
         <li><code>Board Position</code> changes the position text shown on the magnet.</li>
-        <li><code>Rotation Role</code> connects the player to the rotation plan.</li>
+        <li><code>Rotation Role</code> is still useful as a label on the magnet, but rotations are now managed by player name.</li>
       </ul>
-      <p>The <code>Rotation Role</code> is important. The rotation plan uses role names such as <code>Wing Rotator</code>, <code>Back Rotator</code>, <code>Forward Rotator</code>, <code>FP/Second Ruck</code>, and <code>Mid/Fwd Rotator</code>. The app then finds the player who has that role.</p>
-      <p>If a bench role has no matching player, the active rotation will show <code>Unassigned</code>.</p>
 
       <h2>Configuring rotations</h2>
-      <p>Rotations are edited in the <code>Active Rotation</code> panel.</p>
-      <p>Choose a rotation by clicking it in the <code>Rotation Plan</code> list, or by using <code>Prev</code> and <code>Next</code>.</p>
-      <p>The editable fields are:</p>
-      <ul>
-        <li><code>Quarter</code>: the quarter name, such as <code>Quarter 1</code>.</li>
-        <li><code>Note</code>: a short note for that quarter.</li>
-        <li><code>Time</code>: the time shown for the rotation, such as <code>5:00</code>.</li>
-        <li><code>Bench Roles</code>: the rotation roles that should be on the bench for this rotation.</li>
-        <li><code>Position Moves</code>: the move instructions for this rotation.</li>
-      </ul>
+      <p>Rotations are edited in the <code>Active Rotation</code> panel. Choose a rotation by clicking it in the <code>Rotation Plan</code> list, or by using <code>Prev</code> and <code>Next</code>.</p>
+      <p>The editable fields are <code>Quarter</code>, <code>Note</code>, <code>Time</code>, <code>Rest Window</code>, <code>Ruck Player</code>, <code>Ruck Frequency</code>, <code>Resting Players</code>, <code>Player Moves</code>, and <code>Notes</code>.</p>
 
-      <h3>Bench Roles</h3>
-      <p>Enter role names separated by commas.</p>
-      <p>Example:</p>
-      <pre><code>Wing Rotator, Forward Rotator, Mid/Fwd Rotator, Back Rotator</code></pre>
-      <p>Use rotation role names, not player names. The app will match each role to the player assigned to that role in the <code>Selected Magnet</code> panel.</p>
-      <p>If you rename or change a player's <code>Rotation Role</code>, update any matching <code>Bench Roles</code> and <code>Position Moves</code> text so the plan still lines up.</p>
+      <h3>Resting Players</h3>
+      <p>Click <code>Add Rest</code> to add a player to the rest group for the active rotation.</p>
+      <p>You can add one player, four players, or any number that suits the rotation. This allows for straight swaps, larger group rotations, or staggered rests.</p>
 
-      <h3>Position Moves</h3>
-      <p>Use simple move instructions that explain what should happen at that rotation.</p>
-      <p>Example:</p>
-      <pre><code>Back Rotator to BP. Wing Rotator to Wing. Mid/Fwd Rotator to Centre. Forward Rotator to FP.</code></pre>
-      <p>For every rotation after <code>Quarter 1 0:00</code>, the app expects exactly 4 position moves. It counts moves by splitting the text at full stops, semicolons, or new lines.</p>
-      <p>If the move count is not 4, the rotation will be highlighted and the status will show something like <code>Move count 3/4</code>.</p>
+      <h3>Player Moves</h3>
+      <p>Click <code>Add Move</code> to add a player move. Choose the player, then type the on-field role or position they should move to.</p>
+      <p>Examples:</p>
+      <pre><code>Cooper Matthews to Centre
+Xavier McCaig to Forward Pocket
+Cooper O'Grady to Back Pocket</code></pre>
+      <p>Moves are flexible. A player can move through backs, midfield, forwards, or ruck across the game if that is what you plan.</p>
+
+      <h3>Ruck Changes</h3>
+      <p>Use <code>Ruck Player</code> to select any player as the rotating ruck.</p>
+      <p>Use <code>Ruck Frequency</code> to explain the pattern, such as:</p>
+      <pre><code>Every 5 minutes
+Q3 only
+As needed
+Every second rotation</code></pre>
+      <p>The ruck setting is separate from the rest and move rows, so you can record a ruck change without forcing a fixed bench swap.</p>
 
       <h2>Active Rotation panel</h2>
-      <p>The top of the panel shows the selected quarter and time.</p>
-      <p>The bench list shows each bench role and the player currently assigned to that role.</p>
-      <p>The text fields below the bench list are editable. Changes are saved automatically and update the rotation list, active bench, board highlights, and image export.</p>
-      <p>Magnets that are part of the active rotation are highlighted on the board.</p>
+      <p>The top of the panel shows the selected quarter and time. The summary shows resting players, ruck change, and player moves.</p>
+      <p>Magnets that are involved in the active rotation are highlighted on the board.</p>
 
       <h2>Rotation Plan list</h2>
-      <p>The <code>Rotation Plan</code> list shows each rotation in order.</p>
-      <p>Each item shows:</p>
-      <ul>
-        <li>the rotation time</li>
-        <li>the quarter name</li>
-        <li>the players who should be on the bench</li>
-      </ul>
-      <p>Click any item to make it the active rotation.</p>
-      <p>If a rotation has the wrong number of position moves, it is highlighted so you can check it.</p>
+      <p>The <code>Rotation Plan</code> list shows each rotation in order. Each item shows the time, quarter, resting players, and ruck player if set.</p>
+      <p>Click any item to make it the active rotation. If a rotation is missing a player or move destination, it is highlighted so you can check it.</p>
 
       <h2>Buttons</h2>
       <p><code>Add Magnet</code> adds a new player magnet to the board.</p>
-      <p><code>Save Baseline</code> saves the current board and rotation plan as the reset point. Use this after you have set up a team the way you want it.</p>
+      <p><code>Save Baseline</code> saves the current board and rotation plan as the reset point.</p>
       <p><code>Save Team</code> downloads a JSON backup of the board, match details, magnets, and rotation plan.</p>
       <p><code>Import Team</code> loads a previously saved JSON backup.</p>
-      <p><code>Reset</code> returns the board to the saved baseline. If no baseline exists, it returns the board to the built-in default setup.</p>
+      <p><code>Reset</code> returns the board to the saved baseline, or to the built-in default setup if no baseline exists.</p>
       <p><code>Board Image</code> exports the current magnet board as a PNG image.</p>
-      <p><code>Rotations Image</code> exports the full rotation plan as a PNG image. The export uses player names in place of rotation role names where possible.</p>
+      <p><code>Rotations Image</code> exports the full rotation plan as a PNG image.</p>
       <p><code>Help</code> opens this help guide in a separate browser window or tab.</p>
       <p><code>Duplicate</code> copies the currently selected magnet.</p>
       <p><code>Delete</code> removes the currently selected magnet.</p>
       <p><code>Prev</code> moves to the previous rotation.</p>
       <p><code>Next</code> moves to the next rotation.</p>
+      <p><code>Add Rest</code> adds a resting player row to the active rotation.</p>
+      <p><code>Add Move</code> adds a player move row to the active rotation.</p>
+      <p><code>Remove</code> deletes a rest or move row.</p>
 
       <h2>Saving and backups</h2>
       <p>The app saves changes automatically in your browser.</p>
@@ -229,11 +220,11 @@
       <h2>Exporting images</h2>
       <p>Use <code>Board Image</code> when you want a picture of the magnet board.</p>
       <p>Use <code>Rotations Image</code> when you want a sideline-ready rotation chart.</p>
-      <p>Before exporting the rotations image, check that the status says <code>Rotation plan ready</code>. If the app reports move-count issues, fix those rotations first.</p>
+      <p>The rotation export includes each event's rest group, ruck setting, player moves, and notes.</p>
 
       <h2>Common issues</h2>
-      <p>If a bench player shows as <code>Unassigned</code>, check that the bench role text exactly matches a player's <code>Rotation Role</code>.</p>
-      <p>If the rotation export will not run, check the active rotation status. The app requires each rotation after <code>Quarter 1 0:00</code> to have exactly 4 moves.</p>
+      <p>If a rotation is highlighted, check that each move has both a player and a destination.</p>
+      <p>If a player shows as missing, they may have been deleted from the board after being used in a rotation.</p>
       <p>If you want to start again from your prepared setup, use <code>Reset</code>. If you want the current setup to become the new reset point, use <code>Save Baseline</code> first.</p>
       <p>If you are about to make big changes, use <code>Save Team</code> first so you have a backup.</p>
 

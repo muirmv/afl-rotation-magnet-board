@@ -1,7 +1,7 @@
 {
   "name": "AFL Rotation Magnet Board",
   "short_name": "Rotation Board",
-  "description": "Installable AFL magnet board with role-based rotation planning and image export.",
+  "description": "Installable AFL magnet board with flexible player-based rotation planning and image export.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

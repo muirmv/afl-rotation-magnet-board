@@ -300,6 +300,64 @@
       color: var(--danger);
     }
 
+    .builder-section {
+      display: grid;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    .builder-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .builder-heading h3 {
+      margin: 0;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .builder-heading button,
+    .icon-button {
+      min-height: 32px;
+      padding: 0 9px;
+    }
+
+    .builder-rows {
+      display: grid;
+      gap: 7px;
+    }
+
+    .builder-row {
+      min-width: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 7px;
+      align-items: end;
+      padding: 8px;
+      border: 1px solid #e1e6eb;
+      border-radius: 6px;
+      background: #fbfcfd;
+    }
+
+    .builder-row.move-row {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    }
+
+    .empty-builder {
+      padding: 8px;
+      border: 1px dashed #cbd3dc;
+      border-radius: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 750;
+      background: #fbfcfd;
+    }
+
     .rotation-list {
       max-height: 360px;
       display: grid;
@@ -397,7 +455,9 @@
 
       .side,
       .two,
-      .three {
+      .three,
+      .builder-row,
+      .builder-row.move-row {
         grid-template-columns: 1fr;
       }
 
@@ -577,7 +637,7 @@
           <h2>Active Rotation</h2>
           <div class="rotation-nav">
             <button id="prevRotation" type="button">Prev</button>
-            <div class="active-title" id="activeRotationTitle">Quarter 1 0:00<span>Bench</span></div>
+            <div class="active-title" id="activeRotationTitle">Quarter 1 0:00<span>Plan</span></div>
             <button id="nextRotation" type="button">Next</button>
           </div>
           <div class="bench-grid" id="activeBench"></div>
@@ -593,11 +653,33 @@
             <label>Time
               <input id="activeTime" autocomplete="off">
             </label>
-            <label>Bench Roles
-              <textarea id="activeBenchRoles"></textarea>
+            <label>Rest Window
+              <input id="activeDuration" autocomplete="off" placeholder="Next 5 minutes">
             </label>
-            <label>Position Moves
-              <textarea id="activeMoves"></textarea>
+            <div class="form-grid two">
+              <label>Ruck Player
+                <select id="activeRuckPlayer"></select>
+              </label>
+              <label>Ruck Frequency
+                <input id="activeRuckFrequency" autocomplete="off" placeholder="Manual / as needed">
+              </label>
+            </div>
+            <div class="builder-section">
+              <div class="builder-heading">
+                <h3>Resting Players</h3>
+                <button id="addRestPlayer" type="button">Add Rest</button>
+              </div>
+              <div class="builder-rows" id="restRows"></div>
+            </div>
+            <div class="builder-section">
+              <div class="builder-heading">
+                <h3>Player Moves</h3>
+                <button id="addMoveRow" type="button">Add Move</button>
+              </div>
+              <div class="builder-rows" id="moveRows"></div>
+            </div>
+            <label>Notes
+              <textarea id="activeNotes"></textarea>
             </label>
           </div>
           <div class="status" id="rotationStatus"></div>
@@ -615,6 +697,7 @@
     const STORAGE_KEY = "afl-rotation-magnet-board-v1";
     const BASELINE_KEY = "afl-rotation-magnet-board-baseline-v1";
     const defaultTeamName = "Sherwood Magpies U15 Boys Division 1";
+    const defaultRestWindow = "Next 5 minutes";
 
     const colors = {
       back: "#b73a3a",
@@ -697,16 +780,10 @@
     ];
 
     const defaultConstraints = [
-      "No player spends more than 10 minutes on the bench in either half.",
-      "Back line rotates through Back Rotator.",
-      "Back Rotator is backline-only and only swaps with backline roles.",
-      "Centre square rotations include starting mids plus Mid/Fwd Rotator.",
-      "Forward Rotator is forward-only this week.",
-      "Every rotation after Q1 0:00 must list exactly 4 position moves.",
-      "Wing Rotator rotates through the wings.",
-      "Ruck Primary has one 5-minute break during Q3, with FP/Second Ruck taking ruck.",
-      "CHF/FF plays CHF or Full Forward only.",
-      "FF Only plays Full Forward only."
+      "Rotation events can rest any number of players.",
+      "Player moves can send any player to any on-field role.",
+      "Ruck rotations are set per event with any selected player.",
+      "Use Rest Window and Ruck Frequency to show shorter or longer rests."
     ].join("\n");
 
     const defaultMagnets = [
@@ -761,8 +838,12 @@
     const activeQuarterTitle = document.querySelector("#activeQuarterTitle");
     const activeQuarterNote = document.querySelector("#activeQuarterNote");
     const activeTime = document.querySelector("#activeTime");
-    const activeBenchRoles = document.querySelector("#activeBenchRoles");
-    const activeMoves = document.querySelector("#activeMoves");
+    const activeDuration = document.querySelector("#activeDuration");
+    const activeRuckPlayer = document.querySelector("#activeRuckPlayer");
+    const activeRuckFrequency = document.querySelector("#activeRuckFrequency");
+    const restRows = document.querySelector("#restRows");
+    const moveRows = document.querySelector("#moveRows");
+    const activeNotes = document.querySelector("#activeNotes");
     const rotationStatus = document.querySelector("#rotationStatus");
     const rotationList = document.querySelector("#rotationList");
 
@@ -794,34 +875,138 @@
           rotationRole: normalizeRotationRole(magnet.rotationRole)
         }));
       }
-      if (migrated.rotationState && typeof migrated.rotationState === "object") {
-        migrated.rotationState = migrateRotationState(migrated.rotationState);
-      }
       return migrated;
     }
 
     function migrateRotationState(source) {
-      const migrated = {};
-      Object.entries(source || {}).forEach(([key, value]) => {
-        migrated[key] = migrateRotationText(value);
+      const input = source && typeof source === "object" ? source : {};
+      const migrated = {
+        constraints: migrateRotationText(input.constraints || defaultConstraints),
+        events: {}
+      };
+      allRotationRefs().forEach(ref => {
+        const fallback = legacyRotationFallback(input, ref);
+        const existing = input.events && typeof input.events === "object" ? input.events[ref.key] : null;
+        migrated.events[ref.key] = normalizeRotationEvent(existing, fallback);
       });
-      if (migrated["q.3.r.1.bench"] === "Rover, FF Only, Wing Rotator, HF B") {
-        migrated["q.3.r.1.bench"] = "BP B, FF Only, Wing Rotator, HF B";
-      }
-      if (migrated["q.3.r.1.moves"] === "Back Rotator to midfield. CHF/FF to Full Forward. Wing A to Wing. Forward Rotator to forward.") {
-        migrated["q.3.r.1.moves"] = "Back Rotator to BP. CHF/FF to Full Forward. Wing A to Wing. Forward Rotator to forward.";
-      }
-      if (typeof migrated.constraints === "string") {
-        migrated.constraints = migrated.constraints
-          .replace("Centre square rotations include starting mids plus Mid/Fwd Rotator and Back Rotator.", "Centre square rotations include starting mids plus Mid/Fwd Rotator.");
-        if (!migrated.constraints.includes("Back Rotator is backline-only")) {
-          migrated.constraints = migrated.constraints.replace(
-            "Back line rotates through Back Rotator.",
-            "Back line rotates through Back Rotator.\nBack Rotator is backline-only and only swaps with backline roles."
-          );
-        }
-      }
       return migrated;
+    }
+
+    function legacyRotationFallback(source, ref) {
+      const { qIndex, rIndex, quarter, row, key } = ref;
+      let bench = migrateRotationText(source[`q.${qIndex}.r.${rIndex}.bench`] ?? row[1]);
+      let moves = migrateRotationText(source[`q.${qIndex}.r.${rIndex}.moves`] ?? row[2]);
+      if (key === "3-1" && bench === "Rover, FF Only, Wing Rotator, HF B") {
+        bench = "BP B, FF Only, Wing Rotator, HF B";
+      }
+      if (key === "3-1" && moves === "Back Rotator to midfield. CHF/FF to Full Forward. Wing A to Wing. Forward Rotator to forward.") {
+        moves = "Back Rotator to BP. CHF/FF to Full Forward. Wing A to Wing. Forward Rotator to forward.";
+      }
+      return legacyEventFromText({
+        title: migrateRotationText(source[`q.${qIndex}.title`] ?? quarter.title),
+        note: migrateRotationText(source[`q.${qIndex}.note`] ?? quarter.note),
+        time: migrateRotationText(source[`q.${qIndex}.r.${rIndex}.time`] ?? row[0]),
+        bench,
+        moves
+      });
+    }
+
+    function legacyEventFromText(source) {
+      const moves = splitMoveSentences(source.moves).map(parseLegacyMove).filter(move => move.playerId || move.to);
+      const ruckMove = moves.find(move => /^ruck$/i.test(move.to) || /^ruck\b/i.test(move.to));
+      return {
+        title: source.title || "",
+        note: source.note || "",
+        time: source.time || "",
+        duration: defaultRestWindow,
+        rests: splitRoles(source.bench).map(playerIdForRoleOrName).filter(Boolean),
+        moves,
+        ruck: {
+          playerId: ruckMove?.playerId || "",
+          frequency: ruckMove ? "As listed" : ""
+        },
+        notes: ""
+      };
+    }
+
+    function normalizeRotationEvent(event, fallback = {}) {
+      const source = event && typeof event === "object" ? event : {};
+      const legacy = source.bench || source.moves && typeof source.moves === "string"
+        ? legacyEventFromText({ ...fallback, bench: source.bench || "", moves: source.moves || "" })
+        : null;
+      const base = legacy || fallback;
+      return {
+        title: migrateRotationText(source.title ?? base.title ?? ""),
+        note: migrateRotationText(source.note ?? base.note ?? ""),
+        time: migrateRotationText(source.time ?? base.time ?? ""),
+        duration: migrateRotationText(source.duration ?? base.duration ?? defaultRestWindow),
+        rests: normalizePlayerIdList(Array.isArray(source.rests) ? source.rests : base.rests),
+        moves: normalizeMoveList(Array.isArray(source.moves) ? source.moves : base.moves),
+        ruck: normalizeRuck(source.ruck || base.ruck),
+        notes: migrateRotationText(source.notes ?? base.notes ?? "")
+      };
+    }
+
+    function normalizePlayerIdList(list) {
+      return Array.from(new Set((Array.isArray(list) ? list : []).map(normalizePlayerId).filter(Boolean)));
+    }
+
+    function normalizeMoveList(list) {
+      return (Array.isArray(list) ? list : []).map(item => {
+        if (typeof item === "string") return parseLegacyMove(item);
+        return {
+          playerId: normalizePlayerId(item?.playerId || item?.id || item?.player || ""),
+          to: migrateRotationText(String(item?.to || item?.position || "")),
+          note: migrateRotationText(String(item?.note || ""))
+        };
+      }).filter(move => move.playerId || move.to || move.note);
+    }
+
+    function normalizeRuck(ruck) {
+      return {
+        playerId: normalizePlayerId(ruck?.playerId || ruck?.id || ruck?.player || ""),
+        frequency: migrateRotationText(String(ruck?.frequency || ""))
+      };
+    }
+
+    function normalizePlayerId(value) {
+      const text = String(value || "").trim();
+      if (!text) return "";
+      if (magnets.some(magnet => magnet.id === text)) return text;
+      return playerIdForRoleOrName(text) || text;
+    }
+
+    function splitMoveSentences(text) {
+      return String(text || "")
+        .split(/[.;\n]+/)
+        .map(part => part.trim())
+        .filter(Boolean);
+    }
+
+    function parseLegacyMove(text) {
+      const value = migrateRotationText(String(text || "").trim());
+      const match = value.match(/^(.+?)\s+to\s+(.+)$/i);
+      if (!match) return { playerId: "", to: "", note: value };
+      const playerText = match[1].replace(/\s+back$/i, "").trim();
+      return {
+        playerId: playerIdForRoleOrName(playerText),
+        to: match[2].trim(),
+        note: ""
+      };
+    }
+
+    function playerIdForRoleOrName(value) {
+      const text = migrateRotationText(String(value || "").trim());
+      if (!text) return "";
+      const lower = text.toLowerCase();
+      const byId = magnets.find(magnet => magnet.id.toLowerCase() === lower);
+      if (byId) return byId.id;
+      const byRole = magnets.find(magnet => String(magnet.rotationRole || "").toLowerCase() === lower);
+      if (byRole) return byRole.id;
+      const byName = magnets.find(magnet => magnet.name.toLowerCase() === lower);
+      if (byName) return byName.id;
+      const byRolePrefix = magnets.find(magnet => lower.startsWith(String(magnet.rotationRole || "").toLowerCase()) && magnet.rotationRole);
+      return byRolePrefix?.id || "";
     }
 
     function migrateRotationText(value) {
@@ -841,12 +1026,27 @@
     function appPayload() {
       return {
         format: "afl-rotation-magnet-board",
-        version: 1,
+        version: 2,
         exportedAt: new Date().toISOString(),
         matchDetails: { ...matchDetails },
-        rotationState: { ...rotationState },
+        rotationState: cloneRotationState(rotationState),
         activeRotationKey,
         magnets: cloneMagnets(magnets)
+      };
+    }
+
+    function cloneRotationState(state) {
+      return {
+        constraints: state.constraints || defaultConstraints,
+        events: Object.fromEntries(Object.entries(state.events || {}).map(([key, event]) => [
+          key,
+          {
+            ...event,
+            rests: [...(event.rests || [])],
+            moves: (event.moves || []).map(move => ({ ...move })),
+            ruck: { ...(event.ruck || {}) }
+          }
+        ]))
       };
     }
 
@@ -944,22 +1144,22 @@
       return magnets.find(item => item.id === selectedId) || null;
     }
 
-    function roleNamesForActiveRotation() {
+    function activeRotationPlayerSet() {
       const rotation = currentRotationValues();
-      return splitRoles(rotation.bench);
-    }
-
-    function activeRotationRoleSet() {
-      return new Set(roleNamesForActiveRotation());
+      return new Set([
+        ...(rotation.rests || []),
+        ...(rotation.moves || []).map(move => move.playerId),
+        rotation.ruck?.playerId
+      ].filter(Boolean));
     }
 
     function renderBoard() {
-      const activeRoles = activeRotationRoleSet();
+      const activePlayers = activeRotationPlayerSet();
       magnetLayer.innerHTML = magnets.map(magnet => {
         const width = magnetWidth(magnet);
         const color = colors[magnet.group] || colors.bench;
         const selectedClass = magnet.id === selectedId ? " magnet-selected" : "";
-        const rotationClass = activeRoles.has(magnet.rotationRole) ? " magnet-rotation" : "";
+        const rotationClass = activePlayers.has(magnet.id) ? " magnet-rotation" : "";
         const fontSize = nameFontSize(magnet.name);
         const textX = width / 2;
         const numberX = width - 12;
@@ -1015,7 +1215,7 @@
       syncInput(playerRole, selected.role);
       if (document.activeElement !== playerGroup) playerGroup.value = selected.group;
       if (document.activeElement !== rotationRole) rotationRole.value = selected.rotationRole;
-      const inActiveRotation = activeRotationRoleSet().has(selected.rotationRole);
+      const inActiveRotation = activeRotationPlayerSet().has(selected.id);
       magnetStatus.textContent = `${Math.round(selected.x)}, ${Math.round(selected.y)}${inActiveRotation ? " | active rotation" : ""}`;
     }
 
@@ -1045,10 +1245,6 @@
       return allRotationRefs().find(ref => ref.qIndex === qIndex && ref.rIndex === rIndex) || allRotationRefs()[0];
     }
 
-    function rotationValue(key, fallback) {
-      return Object.prototype.hasOwnProperty.call(rotationState, key) ? rotationState[key] : fallback;
-    }
-
     function currentRotationValues() {
       const { qIndex, rIndex } = parseRotationKey(activeRotationKey);
       const ref = defaultRotationRef(qIndex, rIndex);
@@ -1057,25 +1253,67 @@
 
     function valuesForRotation(qIndex, rIndex) {
       const ref = defaultRotationRef(qIndex, rIndex);
+      const key = rotationKey(qIndex, rIndex);
       return {
+        ...normalizeRotationEvent(rotationState.events?.[key], legacyRotationFallback({}, ref)),
         qIndex,
         rIndex,
-        key: rotationKey(qIndex, rIndex),
-        title: rotationValue(`q.${qIndex}.title`, ref.quarter.title),
-        note: rotationValue(`q.${qIndex}.note`, ref.quarter.note),
-        time: rotationValue(`q.${qIndex}.r.${rIndex}.time`, ref.row[0]),
-        bench: rotationValue(`q.${qIndex}.r.${rIndex}.bench`, ref.row[1]),
-        moves: rotationValue(`q.${qIndex}.r.${rIndex}.moves`, ref.row[2])
+        key
       };
     }
 
-    function setRotationValue(path, value) {
-      rotationState[path] = value;
+    function setRotationField(field, value) {
+      updateActiveRotation(event => {
+        event[field] = value;
+      });
+    }
+
+    function updateActiveRotation(mutator, options = {}) {
+      const current = currentRotationValues();
+      const next = {
+        title: current.title,
+        note: current.note,
+        time: current.time,
+        duration: current.duration,
+        rests: [...(current.rests || [])],
+        moves: (current.moves || []).map(move => ({ ...move })),
+        ruck: { ...(current.ruck || {}) },
+        notes: current.notes
+      };
+      mutator(next);
+      if (!rotationState.events) rotationState.events = {};
+      rotationState.events[activeRotationKey] = normalizeRotationEvent(next, current);
       scheduleSave();
       renderRotationList();
-      renderActiveBench();
+      if (options.renderActive === false) {
+        renderActiveBench();
+        updateRotationStatus();
+      } else {
+        renderActiveRotation();
+      }
       renderBoard();
-      updateRotationStatus();
+    }
+
+    function playerById(id) {
+      return magnets.find(magnet => magnet.id === id) || null;
+    }
+
+    function playerNameById(id) {
+      const magnet = playerById(id);
+      return magnet ? magnet.name : id ? `Missing player (${id})` : "Select player";
+    }
+
+    function playerOptionLabel(magnet) {
+      return `${magnet.name}${magnet.number ? ` #${magnet.number}` : ""} - ${magnet.role}`;
+    }
+
+    function playerOptions(selectedId = "", blankLabel = "Select player") {
+      const selectedExists = !selectedId || playerById(selectedId);
+      return [
+        `<option value="">${escapeText(blankLabel)}</option>`,
+        selectedId && !selectedExists ? `<option value="${escapeText(selectedId)}" selected>${escapeText(playerNameById(selectedId))}</option>` : "",
+        ...magnets.map(magnet => `<option value="${escapeText(magnet.id)}"${magnet.id === selectedId ? " selected" : ""}>${escapeText(playerOptionLabel(magnet))}</option>`)
+      ].join("");
     }
 
     function splitRoles(value) {
@@ -1085,64 +1323,15 @@
         .filter(Boolean);
     }
 
-    function rolePlayerMap() {
-      const map = new Map(rotationRoles.map(([role, player]) => [role, player]));
-      magnets.forEach(magnet => {
-        if (magnet.rotationRole) {
-          map.set(magnet.rotationRole, magnet.name);
-        }
-      });
-      return map;
-    }
-
-    function magnetForRole(role) {
-      return magnets.find(magnet => magnet.rotationRole === role) || null;
-    }
-
-    function roleReplacementMap() {
-      return Array.from(rolePlayerMap().entries()).sort((a, b) => b[0].length - a[0].length);
-    }
-
-    function replaceRoles(text, mode = "name") {
-      let output = String(text || "");
-      roleReplacementMap().forEach(([role, player]) => {
-        const replacement = player ? (mode === "both" ? `${role} (${player})` : player) : role;
-        const escaped = role.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const pattern = new RegExp(`(^|[^A-Za-z0-9/])(${escaped})(?=$|[^A-Za-z0-9/])`, "g");
-        output = output.replace(pattern, (match, prefix) => `${prefix}${replacement}`);
-      });
-      return output;
-    }
-
-    function benchWithPlayerNames(text) {
-      return splitRoles(text)
-        .map(role => {
-          const magnet = magnetForRole(role);
-          return magnet ? magnet.name : replaceRoles(role, "name");
-        })
-        .filter(Boolean)
-        .join(", ");
-    }
-
-    function movesWithPlayerNames(text) {
-      return replaceRoles(text, "name");
-    }
-
-    function countPositionMoves(text) {
-      return String(text || "")
-        .split(/[.;\n]+/)
-        .map(part => part.trim())
-        .filter(Boolean)
-        .length;
-    }
-
-    function validateMoveCounts() {
+    function validateRotationEvents() {
       const issues = [];
       allRotationRefs().forEach(ref => {
-        if (ref.qIndex === 0 && ref.rIndex === 0) return;
         const rotation = valuesForRotation(ref.qIndex, ref.rIndex);
-        const count = countPositionMoves(rotation.moves);
-        if (count !== 4) {
+        const missingRest = rotation.rests.filter(id => id && !playerById(id)).length;
+        const missingMoves = rotation.moves.filter(move => !move.note && (!move.playerId || !playerById(move.playerId) || !move.to.trim())).length;
+        const missingRuck = rotation.ruck?.playerId && !playerById(rotation.ruck.playerId) ? 1 : 0;
+        const count = missingRest + missingMoves + missingRuck;
+        if (count > 0) {
           issues.push({ ...rotation, count });
         }
       });
@@ -1151,19 +1340,22 @@
 
     function renderActiveBench() {
       const rotation = currentRotationValues();
-      const roles = splitRoles(rotation.bench);
-      activeRotationTitle.innerHTML = `${escapeText(rotation.title)} ${escapeText(rotation.time)}<span>Bench</span>`;
-      activeBench.innerHTML = roles.map(role => {
-        const magnet = magnetForRole(role);
-        const player = magnet ? magnet.name : "Unassigned";
-        const missingClass = magnet ? "" : " missing";
-        return `
-          <div class="bench-item">
-            <div class="bench-role">${escapeText(role)}</div>
-            <div class="bench-player${missingClass}">${escapeText(player)}</div>
-          </div>
-        `;
-      }).join("");
+      const restNames = rotation.rests.map(playerNameById).join(", ") || "No resting players";
+      const moveSummary = rotation.moves.map(moveLabel).filter(Boolean).join("; ") || "No player moves";
+      const ruckSummary = rotation.ruck?.playerId
+        ? `${playerNameById(rotation.ruck.playerId)}${rotation.ruck.frequency ? ` - ${rotation.ruck.frequency}` : ""}`
+        : "No ruck change";
+      activeRotationTitle.innerHTML = `${escapeText(rotation.title)} ${escapeText(rotation.time)}<span>Plan</span>`;
+      activeBench.innerHTML = [
+        ["Rest", restNames],
+        ["Ruck", ruckSummary],
+        ["Moves", moveSummary]
+      ].map(([label, value]) => `
+        <div class="bench-item">
+          <div class="bench-role">${escapeText(label)}</div>
+          <div class="bench-player">${escapeText(value)}</div>
+        </div>
+      `).join("");
     }
 
     function renderActiveRotation() {
@@ -1171,17 +1363,66 @@
       syncInput(activeQuarterTitle, rotation.title);
       syncInput(activeQuarterNote, rotation.note);
       syncInput(activeTime, rotation.time);
-      syncInput(activeBenchRoles, rotation.bench);
-      syncInput(activeMoves, rotation.moves);
+      syncInput(activeDuration, rotation.duration);
+      if (document.activeElement !== activeRuckPlayer) activeRuckPlayer.innerHTML = playerOptions(rotation.ruck?.playerId || "", "No ruck change");
+      syncInput(activeRuckFrequency, rotation.ruck?.frequency || "");
+      syncInput(activeNotes, rotation.notes);
+      renderRestRows(rotation);
+      renderMoveRows(rotation);
       renderActiveBench();
       updateRotationStatus();
     }
 
+    function renderRestRows(rotation) {
+      if (!rotation.rests.length) {
+        restRows.innerHTML = `<div class="empty-builder">No resting players for this rotation.</div>`;
+        return;
+      }
+      restRows.innerHTML = rotation.rests.map((playerId, index) => `
+        <div class="builder-row">
+          <label>Player
+            <select data-rest-index="${index}">${playerOptions(playerId)}</select>
+          </label>
+          <button class="icon-button danger" type="button" data-remove-rest="${index}">Remove</button>
+        </div>
+      `).join("");
+    }
+
+    function renderMoveRows(rotation) {
+      if (!rotation.moves.length) {
+        moveRows.innerHTML = `<div class="empty-builder">No player moves for this rotation.</div>`;
+        return;
+      }
+      moveRows.innerHTML = rotation.moves.map((move, index) => {
+        if (move.note && !move.playerId && !move.to) {
+          return `
+            <div class="builder-row">
+              <label>Note
+                <input data-move-note="${index}" value="${escapeText(move.note)}" autocomplete="off">
+              </label>
+              <button class="icon-button danger" type="button" data-remove-move="${index}">Remove</button>
+            </div>
+          `;
+        }
+        return `
+          <div class="builder-row move-row">
+            <label>Player
+              <select data-move-player="${index}">${playerOptions(move.playerId)}</select>
+            </label>
+            <label>To Position
+              <input data-move-to="${index}" value="${escapeText(move.to)}" autocomplete="off" placeholder="Back pocket, wing, forward pocket">
+            </label>
+            <button class="icon-button danger" type="button" data-remove-move="${index}">Remove</button>
+          </div>
+        `;
+      }).join("");
+    }
+
     function renderRotationList() {
-      const issues = new Set(validateMoveCounts().map(issue => issue.key));
+      const issues = new Set(validateRotationEvents().map(issue => issue.key));
       rotationList.innerHTML = allRotationRefs().map(ref => {
         const rotation = valuesForRotation(ref.qIndex, ref.rIndex);
-        const players = benchWithPlayerNames(rotation.bench) || "Unassigned";
+        const players = rotationListSummary(rotation);
         const invalidClass = issues.has(rotation.key) ? " invalid" : "";
         return `
           <button class="rotation-button${invalidClass}" type="button" data-rotation-key="${rotation.key}" aria-current="${rotation.key === activeRotationKey}">
@@ -1196,15 +1437,28 @@
     }
 
     function updateRotationStatus() {
-      const issues = validateMoveCounts();
+      const issues = validateRotationEvents();
       const activeIssue = issues.find(issue => issue.key === activeRotationKey);
       if (activeIssue) {
-        rotationStatus.textContent = `Move count ${activeIssue.count}/4`;
+        rotationStatus.textContent = `${activeIssue.count} item${activeIssue.count === 1 ? "" : "s"} need a player or destination`;
       } else if (issues.length) {
-        rotationStatus.textContent = `${issues.length} rotation${issues.length === 1 ? "" : "s"} need move counts checked`;
+        rotationStatus.textContent = `${issues.length} rotation${issues.length === 1 ? "" : "s"} need details checked`;
       } else {
-        rotationStatus.textContent = "Rotation plan ready";
+        const rotation = currentRotationValues();
+        rotationStatus.textContent = `${rotation.rests.length} resting | ${rotation.moves.length} move${rotation.moves.length === 1 ? "" : "s"}${rotation.ruck?.playerId ? " | ruck set" : ""}`;
       }
+    }
+
+    function moveLabel(move) {
+      if (move.note && !move.playerId) return move.note;
+      const player = move.playerId ? playerNameById(move.playerId) : "Select player";
+      return move.to ? `${player} to ${move.to}` : `${player} move`;
+    }
+
+    function rotationListSummary(rotation) {
+      const rests = rotation.rests.map(playerNameById).join(", ") || "No rests";
+      const ruck = rotation.ruck?.playerId ? `Ruck: ${playerNameById(rotation.ruck.playerId)}` : "";
+      return [rests, ruck].filter(Boolean).join(" | ");
     }
 
     function selectRotation(key) {
@@ -1229,7 +1483,7 @@
       scheduleSave();
       renderBoard();
       renderRotationList();
-      renderActiveBench();
+      renderActiveRotation();
     }
 
     function updateMatchDetails(patch) {
@@ -1388,15 +1642,26 @@
           .join(" - "),
         round: matchDetails.round || "Round",
         checks: rotationState.constraints || defaultConstraints,
-        quarters: defaultQuarters.map((quarter, qIndex) => ({
-          title: rotationValue(`q.${qIndex}.title`, quarter.title),
-          note: rotationValue(`q.${qIndex}.note`, quarter.note),
-          rows: quarter.rows.map((row, rIndex) => ({
-            time: rotationValue(`q.${qIndex}.r.${rIndex}.time`, row[0]),
-            bench: benchWithPlayerNames(rotationValue(`q.${qIndex}.r.${rIndex}.bench`, row[1])),
-            moves: movesWithPlayerNames(rotationValue(`q.${qIndex}.r.${rIndex}.moves`, row[2]))
-          }))
-        }))
+        quarters: defaultQuarters.map((quarter, qIndex) => {
+          const first = valuesForRotation(qIndex, 0);
+          return {
+            title: first.title || quarter.title,
+            note: first.note || quarter.note,
+            rows: quarter.rows.map((row, rIndex) => {
+              const rotation = valuesForRotation(qIndex, rIndex);
+              return {
+                time: rotation.time,
+                duration: rotation.duration,
+                rest: rotation.rests.map(playerNameById).join(", ") || "No planned rest",
+                ruck: rotation.ruck?.playerId
+                  ? `${playerNameById(rotation.ruck.playerId)}${rotation.ruck.frequency ? ` - ${rotation.ruck.frequency}` : ""}`
+                  : "No ruck change",
+                moves: rotation.moves.map(moveLabel).filter(Boolean).join("; ") || "No player moves",
+                notes: rotation.notes
+              };
+            })
+          };
+        })
       };
     }
 
@@ -1499,21 +1764,30 @@
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillStyle = "#111827";
-        ctx.font = canvasFont(35, 800);
-        ctx.fillText(row.time, x + 97, rowY + 58);
+        ctx.font = canvasFont(34, 800);
+        ctx.fillText(row.time, x + 97, rowY + 46);
         ctx.fillStyle = "#6b7280";
-        ctx.font = canvasFont(22, 800);
-        ctx.fillText("BENCH", x + 97, rowY + 95);
+        ctx.font = canvasFont(18, 800);
+        ctx.textBaseline = "top";
+        drawCanvasWrapped(ctx, row.duration || defaultRestWindow, x + 97, rowY + 78, 104, 21, 2);
 
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
+        let textY = rowY + 14;
         ctx.fillStyle = "#111827";
-        ctx.font = canvasFont(28, 800);
-        const textY = drawCanvasWrapped(ctx, row.bench, x + 194, rowY + 18, 835, 31, 2);
-
+        ctx.font = canvasFont(23, 800);
+        textY = drawCanvasWrapped(ctx, `Rest: ${row.rest}`, x + 194, textY, 835, 26, 1);
+        ctx.fillStyle = "#334155";
+        ctx.font = canvasFont(21, 800);
+        textY = drawCanvasWrapped(ctx, `Ruck: ${row.ruck}`, x + 194, textY + 4, 835, 24, 1);
         ctx.fillStyle = "#1f2937";
-        ctx.font = canvasFont(25, 400);
-        drawCanvasWrapped(ctx, row.moves, x + 194, textY + 8, 835, 29, 2);
+        ctx.font = canvasFont(21, 400);
+        textY = drawCanvasWrapped(ctx, `Moves: ${row.moves}`, x + 194, textY + 4, 835, 24, 2);
+        if (row.notes) {
+          ctx.fillStyle = "#4b5563";
+          ctx.font = canvasFont(19, 400);
+          drawCanvasWrapped(ctx, `Notes: ${row.notes}`, x + 194, textY + 3, 835, 22, 1);
+        }
       });
     }
 
@@ -1566,7 +1840,7 @@
       ctx.fillText("TIMING", 1764, 118);
       ctx.fillStyle = "#4b5563";
       ctx.font = canvasFont(24, 800);
-      ctx.fillText("Bench group for the next 5 minutes", 1764, 160);
+      ctx.fillText("Flexible rests, moves and ruck changes", 1764, 160);
 
       drawExportPanel(ctx, plan.quarters[0], 96, 250, 0);
       drawExportPanel(ctx, plan.quarters[1], 1216, 250, 1);
@@ -1583,7 +1857,7 @@
       ctx.textAlign = "center";
       ctx.fillStyle = "#4b5563";
       ctx.font = canvasFont(23, 800);
-      ctx.fillText("Sideline rotation chart - move players at 0:00, 5:00 and 10:00 of each quarter", 1200, 1726);
+      ctx.fillText("Sideline rotation chart - rests, player moves and ruck changes can be adjusted each week", 1200, 1726);
 
       return canvas;
     }
@@ -1596,12 +1870,6 @@
     }
 
     async function exportRotationsPng() {
-      const issues = validateMoveCounts();
-      if (issues.length) {
-        selectRotation(issues[0].key);
-        savedState.textContent = "Check rotations";
-        return;
-      }
       const plan = buildExecutedPlan();
       let logoImage = null;
       try {
@@ -1685,24 +1953,99 @@
     matchFormat.addEventListener("input", () => updateMatchDetails({ format: matchFormat.value }));
 
     activeQuarterTitle.addEventListener("input", () => {
-      const { qIndex } = parseRotationKey(activeRotationKey);
-      setRotationValue(`q.${qIndex}.title`, activeQuarterTitle.value);
+      setRotationField("title", activeQuarterTitle.value);
     });
     activeQuarterNote.addEventListener("input", () => {
-      const { qIndex } = parseRotationKey(activeRotationKey);
-      setRotationValue(`q.${qIndex}.note`, activeQuarterNote.value);
+      setRotationField("note", activeQuarterNote.value);
     });
     activeTime.addEventListener("input", () => {
-      const { qIndex, rIndex } = parseRotationKey(activeRotationKey);
-      setRotationValue(`q.${qIndex}.r.${rIndex}.time`, activeTime.value);
+      setRotationField("time", activeTime.value);
     });
-    activeBenchRoles.addEventListener("input", () => {
-      const { qIndex, rIndex } = parseRotationKey(activeRotationKey);
-      setRotationValue(`q.${qIndex}.r.${rIndex}.bench`, activeBenchRoles.value);
+    activeDuration.addEventListener("input", () => {
+      setRotationField("duration", activeDuration.value);
     });
-    activeMoves.addEventListener("input", () => {
-      const { qIndex, rIndex } = parseRotationKey(activeRotationKey);
-      setRotationValue(`q.${qIndex}.r.${rIndex}.moves`, activeMoves.value);
+    activeRuckPlayer.addEventListener("change", () => {
+      updateActiveRotation(event => {
+        event.ruck = { ...(event.ruck || {}), playerId: activeRuckPlayer.value };
+      });
+    });
+    activeRuckFrequency.addEventListener("input", () => {
+      updateActiveRotation(event => {
+        event.ruck = { ...(event.ruck || {}), frequency: activeRuckFrequency.value };
+      });
+    });
+    activeNotes.addEventListener("input", () => {
+      setRotationField("notes", activeNotes.value);
+    });
+
+    document.querySelector("#addRestPlayer").addEventListener("click", () => {
+      updateActiveRotation(event => {
+        const nextPlayer = selectedId || magnets[0]?.id || "";
+        event.rests = [...event.rests, nextPlayer].filter(Boolean);
+      });
+    });
+
+    document.querySelector("#addMoveRow").addEventListener("click", () => {
+      updateActiveRotation(event => {
+        event.moves = [...event.moves, { playerId: selectedId || magnets[0]?.id || "", to: "", note: "" }];
+      });
+    });
+
+    restRows.addEventListener("change", event => {
+      const select = event.target.closest("[data-rest-index]");
+      if (!select) return;
+      const index = Number(select.dataset.restIndex);
+      updateActiveRotation(rotation => {
+        rotation.rests[index] = select.value;
+      });
+    });
+
+    restRows.addEventListener("click", event => {
+      const button = event.target.closest("[data-remove-rest]");
+      if (!button) return;
+      const index = Number(button.dataset.removeRest);
+      updateActiveRotation(rotation => {
+        rotation.rests.splice(index, 1);
+      });
+    });
+
+    moveRows.addEventListener("change", event => {
+      const select = event.target.closest("[data-move-player]");
+      if (!select) return;
+      const index = Number(select.dataset.movePlayer);
+      updateActiveRotation(rotation => {
+        if (!rotation.moves[index]) return;
+        rotation.moves[index].playerId = select.value;
+      });
+    });
+
+    moveRows.addEventListener("input", event => {
+      const input = event.target.closest("[data-move-to]");
+      if (!input) return;
+      const index = Number(input.dataset.moveTo);
+      updateActiveRotation(rotation => {
+        if (!rotation.moves[index]) return;
+        rotation.moves[index].to = input.value;
+      }, { renderActive: false });
+    });
+
+    moveRows.addEventListener("input", event => {
+      const input = event.target.closest("[data-move-note]");
+      if (!input) return;
+      const index = Number(input.dataset.moveNote);
+      updateActiveRotation(rotation => {
+        if (!rotation.moves[index]) return;
+        rotation.moves[index].note = input.value;
+      }, { renderActive: false });
+    });
+
+    moveRows.addEventListener("click", event => {
+      const button = event.target.closest("[data-remove-move]");
+      if (!button) return;
+      const index = Number(button.dataset.removeMove);
+      updateActiveRotation(rotation => {
+        rotation.moves.splice(index, 1);
+      });
     });
 
     rotationList.addEventListener("click", event => {
@@ -1765,7 +2108,7 @@
       } else {
         magnets = cloneMagnets(defaultMagnets);
         matchDetails = { ...defaultDetails };
-        rotationState = { constraints: defaultConstraints };
+        rotationState = migrateRotationState({ constraints: defaultConstraints });
         activeRotationKey = "0-0";
         selectedId = magnets[0]?.id || null;
         saveNow("Reset to defaults");

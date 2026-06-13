@@ -2,9 +2,9 @@
 
 ## What this app does
 
-The AFL Rotation Magnet Board helps you set up your team board and manage planned rotations during a game.
+The AFL Rotation Magnet Board helps you set up your team board and manage flexible game-day rotations.
 
-Use the board to place player magnets in their starting positions. Use the rotation panel to choose which rotation is active, see which players should be on the bench, and edit the rotation plan.
+Use the board to place player magnets in their starting positions. Use the rotation builder to choose who rests, who moves, and who takes the ruck at each point in the game.
 
 Your changes are saved automatically in the browser you are using. Use `Save Team` to keep a backup file.
 
@@ -15,7 +15,7 @@ Your changes are saved automatically in the browser you are using. Use `Save Tea
 3. Drag player magnets around the board to place them.
 4. Click a player magnet to edit that player in the `Selected Magnet` panel.
 5. Use the `Rotation Plan` list, or `Prev` and `Next`, to choose the active rotation.
-6. Check the `Active Rotation` panel to see the bench players and position moves.
+6. Use the `Active Rotation` panel to set resting players, player moves, ruck changes, and notes.
 7. Use `Rotations Image` to export the sideline rotation chart.
 
 ## Using the magnet board
@@ -30,11 +30,7 @@ To edit a player, click their magnet and use the `Selected Magnet` panel:
 - `No.` changes the jumper number.
 - `Group` changes the colour group: Back, Midfield, Forward, Interchange, or Emergency.
 - `Board Position` changes the position text shown on the magnet.
-- `Rotation Role` connects the player to the rotation plan.
-
-The `Rotation Role` is important. The rotation plan uses role names such as `Wing Rotator`, `Back Rotator`, `Forward Rotator`, `FP/Second Ruck`, and `Mid/Fwd Rotator`. The app then finds the player who has that role.
-
-If a bench role has no matching player, the active rotation will show `Unassigned`.
+- `Rotation Role` is still useful as a label on the magnet, but rotations are now managed by player name.
 
 ## Configuring rotations
 
@@ -47,60 +43,71 @@ The editable fields are:
 - `Quarter`: the quarter name, such as `Quarter 1`.
 - `Note`: a short note for that quarter.
 - `Time`: the time shown for the rotation, such as `5:00`.
-- `Bench Roles`: the rotation roles that should be on the bench for this rotation.
-- `Position Moves`: the move instructions for this rotation.
+- `Rest Window`: how long the rest or rotation period should run.
+- `Ruck Player`: the player taking the ruck for this rotation event.
+- `Ruck Frequency`: how often that ruck change should happen.
+- `Resting Players`: any number of players who should be resting.
+- `Player Moves`: any number of player-to-position moves.
+- `Notes`: extra coaching notes for that rotation.
 
-### Bench Roles
+### Resting Players
 
-Enter role names separated by commas.
+Click `Add Rest` to add a player to the rest group for the active rotation.
 
-Example:
+You can add one player, four players, or any number that suits the rotation. This allows for straight swaps, larger group rotations, or staggered rests.
 
-```text
-Wing Rotator, Forward Rotator, Mid/Fwd Rotator, Back Rotator
-```
+### Player Moves
 
-Use rotation role names, not player names. The app will match each role to the player assigned to that role in the `Selected Magnet` panel.
+Click `Add Move` to add a player move.
 
-If you rename or change a player's `Rotation Role`, update any matching `Bench Roles` and `Position Moves` text so the plan still lines up.
+Choose the player, then type the on-field role or position they should move to.
 
-### Position Moves
-
-Use simple move instructions that explain what should happen at that rotation.
-
-Example:
+Examples:
 
 ```text
-Back Rotator to BP. Wing Rotator to Wing. Mid/Fwd Rotator to Centre. Forward Rotator to FP.
+Cooper Matthews to Centre
+Xavier McCaig to Forward Pocket
+Cooper O'Grady to Back Pocket
 ```
 
-For every rotation after `Quarter 1 0:00`, the app expects exactly 4 position moves. It counts moves by splitting the text at full stops, semicolons, or new lines.
+Moves are flexible. A player can move through backs, midfield, forwards, or ruck across the game if that is what you plan.
 
-If the move count is not 4, the rotation will be highlighted and the status will show something like `Move count 3/4`.
+### Ruck Changes
+
+Use `Ruck Player` to select any player as the rotating ruck.
+
+Use `Ruck Frequency` to explain the pattern, such as:
+
+```text
+Every 5 minutes
+Q3 only
+As needed
+Every second rotation
+```
+
+The ruck setting is separate from the rest and move rows, so you can record a ruck change without forcing a fixed bench swap.
 
 ## Active Rotation panel
 
 The top of the panel shows the selected quarter and time.
 
-The bench list shows each bench role and the player currently assigned to that role.
+The summary shows:
 
-The text fields below the bench list are editable. Changes are saved automatically and update the rotation list, active bench, board highlights, and image export.
+- resting players
+- ruck change
+- player moves
 
-Magnets that are part of the active rotation are highlighted on the board.
+Magnets that are involved in the active rotation are highlighted on the board.
 
 ## Rotation Plan list
 
 The `Rotation Plan` list shows each rotation in order.
 
-Each item shows:
-
-- the rotation time
-- the quarter name
-- the players who should be on the bench
+Each item shows the time, quarter, resting players, and ruck player if set.
 
 Click any item to make it the active rotation.
 
-If a rotation has the wrong number of position moves, it is highlighted so you can check it.
+If a rotation is missing a player or move destination, it is highlighted so you can check it.
 
 ## Buttons
 
@@ -116,7 +123,7 @@ If a rotation has the wrong number of position moves, it is highlighted so you c
 
 `Board Image` exports the current magnet board as a PNG image.
 
-`Rotations Image` exports the full rotation plan as a PNG image. The export uses player names in place of rotation role names where possible.
+`Rotations Image` exports the full rotation plan as a PNG image.
 
 `Help` opens this help guide in a separate browser window or tab.
 
@@ -127,6 +134,12 @@ If a rotation has the wrong number of position moves, it is highlighted so you c
 `Prev` moves to the previous rotation.
 
 `Next` moves to the next rotation.
+
+`Add Rest` adds a resting player row to the active rotation.
+
+`Add Move` adds a player move row to the active rotation.
+
+`Remove` deletes a rest or move row.
 
 ## Saving and backups
 
@@ -142,13 +155,13 @@ Use `Board Image` when you want a picture of the magnet board.
 
 Use `Rotations Image` when you want a sideline-ready rotation chart.
 
-Before exporting the rotations image, check that the status says `Rotation plan ready`. If the app reports move-count issues, fix those rotations first.
+The rotation export includes each event's rest group, ruck setting, player moves, and notes.
 
 ## Common issues
 
-If a bench player shows as `Unassigned`, check that the bench role text exactly matches a player's `Rotation Role`.
+If a rotation is highlighted, check that each move has both a player and a destination.
 
-If the rotation export will not run, check the active rotation status. The app requires each rotation after `Quarter 1 0:00` to have exactly 4 moves.
+If a player shows as missing, they may have been deleted from the board after being used in a rotation.
 
 If you want to start again from your prepared setup, use `Reset`. If you want the current setup to become the new reset point, use `Save Baseline` first.
 

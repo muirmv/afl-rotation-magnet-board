@@ -1,4 +1,4 @@
-const CACHE_NAME = "afl-rotation-magnet-board-v6";
+const CACHE_NAME = "afl-rotation-magnet-board-v7";
 const APP_SHELL = [
   "./",
   "./index.html",
